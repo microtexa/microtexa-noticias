@@ -1058,6 +1058,23 @@
   body.lite #panel{animation:none!important}
   body.lite #intro .beam,body.lite #intro .spark,body.lite #intro .ring{
     display:none!important}
+  /* ===== modo TV ULTRA leve (Philips TitanOS / Smart TV): prioridade é
+     NÃO cair — sem animação, sem sombra/blur, globo parado desenhado só
+     quando muda, listas de 12 em 12 e tudo sob demanda. Mesmo visual,
+     só parado e simples. ===== */
+  body.ultra *,body.ultra *::before,body.ultra *::after{
+    animation:none!important;transition:none!important;
+    box-shadow:none!important;text-shadow:none!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    filter:none!important;will-change:auto!important}
+  body.ultra #intro .beam,body.ultra #intro .spark,body.ultra #intro .ring,
+  body.ultra #intro .flash,body.ultra #intro .orbitTilt{display:none!important}
+  /* abertura mantém título/faixas, mas sem baixar/decodificar a Terra 2048 */
+  body.ultra #intro .earthMap{background-image:none!important}
+  body.ultra #intro .tickerTrack{transform:none!important}
+  /* assistindo em tela cheia própria: o globo some de trás (não compõe) */
+  body.ultra.playerFull #globeWrap{display:none!important}
+  body.ultra .radioLogo{object-fit:cover}
 </style>
 </head>
 <body class="voiceClosed filtersMin" data-view="globe">
@@ -1453,7 +1470,7 @@
       <li>Direitos: a leitura completa acontece só no seu aparelho, para você ouvir; nada é republicado nem guardado em servidor nosso. Algumas fontes bloqueiam o texto (paywall/CORS) — aí o app avisa e lê o máximo que conseguiu.</li>
       <li>Voz do Billy: a narração já abre com a <strong>voz do Billy nordestina/recifense ativa e embutida no programa</strong> — sem baixar nada, sem sair do sistema na TV e sem cair para a voz do Google. Como ainda não existe uma voz Piper recifense pronta, o jornal usa a base masculina neural aberta <strong>Piper Faber pt-BR</strong> (arquivo da voz servido junto com o programa) com <strong>ritmo mais ligeiro, tom mais vivo e pegada nordestina/recifense do Billy</strong> nos anúncios (“Oxente! Bora ler o jornal completo, visse?”), rodando no próprio aparelho, sem chave e sem enviar texto para servidor. Ela se prepara sozinha em segundo plano ao abrir; só se ela falhar neste aparelho é que entra, avisando na tela, a reserva (voz do aparelho ou online). Toque em <strong>🎙️ Voz do Billy ativa</strong> para testar.</li>
       <li>Layout: primeira tela limpa — globo grande e livre ocupando a parte principal, posicionado mais embaixo, e barra de baixo com quatro botões grandes (Notícias, TV/Vídeos, Rádios e Ler); uma seção por vez, com rolagem própria, e voz, guerras, filtros e APIs em painéis que abrem ao tocar, fechados ao abrir — nada acavalado, nada cobrindo o globo nem cortando o texto (no tablet e na TV, letras e botões maiores, com foco bem visível para o controle remoto). A narração funciona no aplicativo, celular, tablet e TV: voz do Billy embutida desde a abertura; reserva só se ela falhar, sempre avisando na tela.</li>
-      <li><strong>Celular, tablet e TV:</strong> esta versão já está preparada para gerar o aplicativo (APK) atualizado no Android, com o globo mais embaixo e a narração funcionando dentro do app. Na <strong>TV Philips com Titan OS</strong>, que não instala APK de Android nem aceita aplicativo sem aprovação da loja, o caminho sem aprovação é abrir o jornal no <strong>navegador da TV</strong> e salvar nos favoritos/tela inicial — abre igual, com botões grandes para o controle remoto.</li>
+      <li><strong>Celular, tablet e TV:</strong> esta versão já está preparada para gerar o aplicativo (APK) atualizado no Android, com o globo mais embaixo e a narração funcionando dentro do app. Na <strong>TV Philips com Titan OS</strong>, que não instala APK de Android nem aceita aplicativo sem aprovação da loja, o caminho sem aprovação é abrir o jornal no <strong>navegador da TV</strong> e salvar nos favoritos/tela inicial — abre igual, com botões grandes para o controle remoto. Na TV o programa entra sozinho no <strong>modo TV ultra leve</strong>: globo parado (sem girar sem parar), sem animações/sombras, listas de 12 em 12, canais e rádios só carregam ao abrir a aba, e o player usa buffer mínimo com qualidade limitada — tudo para não cair sozinho. Abertura, notícias, canais, rádios, voz ao apertar ▶ Ler e tela cheia própria continuam.</li>
       <li>Canais com <strong>forbidden (403)</strong>: o app tenta outra rota do mesmo canal (sinal reserva ou o <strong>player oficial da emissora</strong>, como o da TV Cubana) e, se não abrir, pula sozinho para o próximo canal que funciona, marcando com ⚠️ os que falharam. Toque num canal ⚠️ para tentar de novo. Canal marcado <strong>só no app</strong> tem sinal http, que a página segura da TV bloqueia — no aplicativo ele pode abrir.</li>
     </ul>
     <h3>Sugestões de melhoria</h3>
@@ -1529,20 +1546,44 @@ const CONFIG = {
    tudo sem tirar globo, notícias, TV, rádios nem voz. ?leve=1 força,
    ?leve=0 desliga.
    ===================================================================== */
-const LITE = (() => {
+const TV_UA = /smart-?tv|tizen|web0s|webos|netcast|vidaa|titan|philips|hbbtv|android tv|googletv|crkey|bravia|viera|aquos|opera tv|tv browser/i;
+/* TV de verdade (TitanOS e cia.): modo ULTRA leve — o modo leve comum
+   ainda derrubava a Philips depois de ~1 min de TV ao vivo (globo girando
+   em WebGL + vídeo + listas enormes + tudo carregando junto). No ultra:
+   globo estático (desenha só quando muda), sem blur/sombra/animação,
+   listas de 12 em 12, canais/rádios/vídeos só ao abrir a aba, player
+   com buffer mínimo e qualidade limitada, timers mínimos. Abertura,
+   notícias, canais, rádios, voz no ▶ Ler e tela cheia própria ficam.
+   ?tv=1 força, ?tv=0 desliga o ultra (fica o leve). */
+const TVULTRA = (() => {
+  try{
+    const q = new URLSearchParams(location.search);
+    if(q.get("tv") === "1" || q.get("ultra") === "1") return true;
+    if(q.get("tv") === "0" || q.get("ultra") === "0" || q.get("leve") === "0") return false;
+    return TV_UA.test(navigator.userAgent || "");
+  }catch(e){}
+  return false;
+})();
+const LITE = TVULTRA || (() => {
   try{
     const q = new URLSearchParams(location.search);
     if(q.get("leve") === "1") return true;
     if(q.get("leve") === "0") return false;
-    const ua = navigator.userAgent || "";
-    if(/smart-?tv|tizen|web0s|webos|netcast|vidaa|titan|philips|hbbtv|android tv|googletv|crkey|bravia|viera|aquos|opera tv|tv browser/i.test(ua)) return true;
+    if(TV_UA.test(navigator.userAgent || "")) return true;
     if(navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
     if(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2 &&
        Math.min(screen.width || 0, screen.height || 0) >= 700) return true;
   }catch(e){}
   return false;
 })();
-try{ if(document.body) document.body.classList.toggle("lite", LITE); }catch(e){}
+/* tamanho de página das listas (canais/rádios): na TV, bem pequeno */
+const PAGE = TVULTRA ? 12 : LITE ? 30 : 60;
+try{
+  if(document.body){
+    document.body.classList.toggle("lite", LITE);
+    document.body.classList.toggle("ultra", TVULTRA);
+  }
+}catch(e){}
 
 /* =====================================================================
    2) SOURCES — catálogo de países e jornais
@@ -1885,7 +1926,7 @@ const newsService = (() => {
       const k = it.title.toLowerCase().slice(0, 80);
       if(it.title && !seen.has(k)){ seen.add(k); out.push(it); }
     });
-    return out.slice(0, CONFIG.maxHeadlines);
+    return out.slice(0, TVULTRA ? 12 : CONFIG.maxHeadlines);
   }
 
   /* --- fonte A: RSS dos jornais via proxy configurável --- */
@@ -1964,7 +2005,7 @@ const newsService = (() => {
   }
   async function fromGdelt(query, country){
     const url = "https://api.gdeltproject.org/api/v2/doc/doc?query=" + encodeURIComponent(query)
-      + "&mode=ArtList&maxrecords=40&timespan=36h&sort=DateDesc&format=json";
+      + "&mode=ArtList&maxrecords=" + (TVULTRA ? 15 : 40) + "&timespan=36h&sort=DateDesc&format=json";
     const data = await fetchWithRetry(url, 2, 10000);
     if(!data || !Array.isArray(data.articles) || !data.articles.length) throw new Error("GDELT vazio");
     return dedupeSort(data.articles.map(a => normalize({
@@ -3360,6 +3401,13 @@ const globe = (() => {
   let infoPoints = null;          // pontinhos de informação sobre a superfície
   const bursts = [];              // partículas de chegada
   let flyAnim = null, dragging = false, ready = false;
+  let rafPending = false, bordersLoading = false, bordersLoaded = false;
+  /* TV ultra: sem laço contínuo — pede UM quadro quando algo muda */
+  function poke(){
+    if(!ready || rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(t => { rafPending = false; tick(t); });
+  }
   const raycaster = new (window.THREE ? THREE.Raycaster : Object)();
   const pointer = window.THREE ? new THREE.Vector2() : null;
 
@@ -3408,7 +3456,8 @@ const globe = (() => {
       powerPreference: LITE ? "low-power" : "default"});
     const size = wrapSize();
     /* TV: 1x (1080p de verdade); dobrar a resolução derrubava o navegador */
-    renderer.setPixelRatio(LITE ? 1 :
+    /* TV ultra: quadro interno menor (globo parado, leve de compor) */
+    renderer.setPixelRatio(TVULTRA ? 0.66 : LITE ? 1 :
       Math.min(window.devicePixelRatio || 1, size.w < 760 ? 1.6 : 2));
     renderer.setSize(size.w, size.h);
     wrap.appendChild(renderer.domElement);
@@ -3431,20 +3480,33 @@ const globe = (() => {
 
     /* Terra com textura realista; reserva em canvas se a CDN falhar */
     const mat = new THREE.MeshPhongMaterial({shininess: 22, specular: new THREE.Color(0x446688), emissive: new THREE.Color(0x06182e)});
-    const SEG = LITE ? 40 : 72;
+    const SEG = TVULTRA ? 28 : LITE ? 40 : 72;
     earthMesh = new THREE.Mesh(new THREE.SphereGeometry(R, SEG, SEG), mat);
     earthGroup.add(earthMesh);
     const loader = new THREE.TextureLoader(); loader.setCrossOrigin("anonymous");
     loader.load(CONFIG.threeTextureDay,
-      tex => { mat.map = tex; mat.needsUpdate = true; },
+      tex => {
+        /* TV/leve: encolhe a Terra p/ 1024 antes de subir pra GPU
+           (a 2048 ocupava memória demais e ajudava a derrubar a TV) */
+        if(LITE && tex.image && tex.image.width > 1024){
+          try{
+            const c = document.createElement("canvas");
+            c.width = 1024; c.height = 512;
+            c.getContext("2d").drawImage(tex.image, 0, 0, 1024, 512);
+            mat.map = new THREE.CanvasTexture(c);
+            tex.dispose();
+          }catch(e){ mat.map = tex; }
+        } else mat.map = tex;
+        mat.needsUpdate = true; poke();
+      },
       undefined,
-      () => { mat.map = fallbackTexture(); mat.needsUpdate = true; });
+      () => { mat.map = fallbackTexture(); mat.needsUpdate = true; poke(); });
     if(!LITE) loader.load(CONFIG.threeTextureSpec,
       tex => { mat.specularMap = tex; mat.needsUpdate = true; }, undefined, () => {});
 
     /* camada de destaque do país (canvas equiretangular sobre a esfera) */
     const hc = document.createElement("canvas");
-    hc.width = LITE ? 1024 : 2048; hc.height = LITE ? 512 : 1024;
+    hc.width = TVULTRA ? 512 : LITE ? 1024 : 2048; hc.height = hc.width / 2;
     highlightCtx = hc.getContext("2d");
     highlightTex = new THREE.CanvasTexture(hc);
     highlightMesh = new THREE.Mesh(
@@ -3452,8 +3514,8 @@ const globe = (() => {
       new THREE.MeshBasicMaterial({map: highlightTex, transparent: true, depthWrite: false}));
     earthGroup.add(highlightMesh);
 
-    /* atmosfera: halo com shader (fresnel) */
-    atmosphereMesh = new THREE.Mesh(
+    /* atmosfera: halo com shader (fresnel) — fora na TV ultra */
+    if(!TVULTRA) atmosphereMesh = new THREE.Mesh(
       new THREE.SphereGeometry(R * 1.22, LITE ? 32 : 64, LITE ? 32 : 64),
       new THREE.ShaderMaterial({
         vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal);" +
@@ -3465,7 +3527,7 @@ const globe = (() => {
     scene.add(atmosphereMesh);
 
     /* estrelas ao fundo */
-    const starCount = LITE ? 350 : 1600, pos = new Float32Array(starCount * 3);
+    const starCount = TVULTRA ? 0 : LITE ? 350 : 1600, pos = new Float32Array(starCount * 3);
     for(let i = 0; i < starCount; i++){
       const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
       const v = new THREE.Vector3(s * Math.cos(th), u, s * Math.sin(th))
@@ -3477,10 +3539,16 @@ const globe = (() => {
     scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
       color: 0xcfe4ff, size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.85})));
 
-    buildGraticule();
+    if(!TVULTRA) buildGraticule();
     buildMarkers();
-    buildInfoCirculation();
-    loadBorders();
+    if(!TVULTRA) buildInfoCirculation(); /* anéis/pontinhos: fora na TV */
+    if(TVULTRA){
+      /* fronteiras (GeoJSON grande) só sob demanda na TV: ao escolher
+         país, abrir mapa histórico ou depois de 20 s parado — nunca
+         junto com abertura/notícias/vídeo */
+      $("spinner").classList.add("hide");
+      setTimeout(() => { if(!document.hidden) loadBorders(); }, 20000);
+    } else loadBorders();
     bindPointer(wrap);
     window.addEventListener("resize", onResize);
     ready = true;
@@ -3516,6 +3584,7 @@ const globe = (() => {
         color: 0x38bdf8, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false}));
       pulse.position.copy(p.clone().multiplyScalar(1.002));
       pulse.lookAt(p.clone().multiplyScalar(2));
+      if(TVULTRA) pulse.visible = false; /* sem centenas de anéis brilhando */
       earthGroup.add(mesh, hit, pulse);
       markers.set(country.iso3, {mesh, hit, pulse, country, intensity: 0.35, urgent: false,
         phase: Math.random() * Math.PI * 2});
@@ -3568,13 +3637,25 @@ const globe = (() => {
 
   /* fronteiras a partir do GeoJSON público (Natural Earth) */
   async function loadBorders(){
+    if(bordersLoading || bordersLoaded) return;
+    bordersLoading = true;
     try{
       const res = await fetch(CONFIG.countriesGeoJson);
       if(!res.ok) throw new Error("HTTP " + res.status);
       const geo = await res.json();
       features = (geo.features || []).map(f => {
-        const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates]
+        let polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates]
           : f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [];
+        /* TV ultra: rala os pontos das fronteiras (destaque continua
+           reconhecível, memória cai muito) */
+        if(TVULTRA) polys = polys.map(poly => poly.map(ring => {
+          const step = Math.max(1, Math.floor(ring.length / 160));
+          if(step === 1) return ring;
+          const out = ring.filter((pt, i) => i % step === 0);
+          if(out[out.length - 1] !== ring[ring.length - 1])
+            out.push(ring[ring.length - 1]);
+          return out;
+        }));
         let minLon = 180, maxLon = -180, minLat = 90, maxLat = -90, bigRing = null;
         polys.forEach(poly => poly.forEach(ring => {
           if(!bigRing || ring.length > bigRing.length) bigRing = ring;
@@ -3586,15 +3667,19 @@ const globe = (() => {
         return {id: f.id, name: (f.properties && f.properties.name) || f.id,
           polys, bbox: {minLon, maxLon, minLat, maxLat}, bigRing};
       });
-      drawBorders();
+      bordersLoaded = true;
+      if(!TVULTRA) drawBorders(); /* linhas de todas as fronteiras: fora na TV */
       if(warMode){ paintWarMap(); if(warPickCb) warPickCb({type: "bordersReady"}); }
+      else if(state.country) highlightFeature(featureByIso3(state.country.iso3), true);
+      poke();
     }catch(err){
       /* sem GeoJSON: marcadores das capitais continuam clicáveis */
       features = [];
       if(warMode && warPickCb) warPickCb({type: "bordersError"});
     } finally {
+      bordersLoading = false;
       $("spinner").classList.add("hide");
-      setStatus(state.demo ? "demo" : "ok", t("globeReady"));
+      if(!TVULTRA) setStatus(state.demo ? "demo" : "ok", t("globeReady"));
     }
   }
   function ringPoints(ring, r){
@@ -3617,19 +3702,19 @@ const globe = (() => {
   /* destaque: preenchimento leve no canvas + fronteira brilhante */
   function highlightFeature(feature, strong){
     if(warMode || !highlightCtx || !highlightTex) return; /* sem Three.js, notícias seguem */
-    const g = highlightCtx;
-    g.clearRect(0, 0, 2048, 1024);
+    const g = highlightCtx, HW = g.canvas.width, HH = g.canvas.height;
+    g.clearRect(0, 0, HW, HH);
     if(selectedLines){ earthGroup.remove(selectedLines); selectedLines.geometry.dispose(); selectedLines = null; }
     if(feature){
       g.fillStyle = strong ? "rgba(245,158,11,0.42)" : "rgba(56,189,248,0.34)";
       g.strokeStyle = strong ? "rgba(251,191,36,0.95)" : "rgba(125,211,252,0.9)";
-      g.lineWidth = strong ? 3 : 2;
+      g.lineWidth = Math.max(1, (strong ? 3 : 2) * HW / 2048);
       const pts = [];
       feature.polys.forEach(poly => poly.forEach((ring, ringIdx) => {
         g.beginPath();
         let prevLon = null;
         ring.forEach(pt => {
-          const x = (pt[0] + 180) / 360 * 2048, y = (90 - pt[1]) / 180 * 1024;
+          const x = (pt[0] + 180) / 360 * HW, y = (90 - pt[1]) / 180 * HH;
           if(prevLon === null || Math.abs(pt[0] - prevLon) > 180) g.moveTo(x, y);
           else g.lineTo(x, y);
           prevLon = pt[0];
@@ -3645,6 +3730,7 @@ const globe = (() => {
       earthGroup.add(selectedLines);
     }
     highlightTex.needsUpdate = true;
+    poke();
   }
 
   /* ----- mapa histórico: pinta os países por bloco no canvas da esfera ----- */
@@ -3659,11 +3745,12 @@ const globe = (() => {
   }
   /* caminho de um país no canvas equiretangular (2048x1024) */
   function featurePath(g, f){
+    const HW = g.canvas.width, HH = g.canvas.height;
     g.beginPath();
     f.polys.forEach(poly => poly.forEach(ring => {
       let prevLon = null;
       ring.forEach(pt => {
-        const x = (pt[0] + 180) / 360 * 2048, y = (90 - pt[1]) / 180 * 1024;
+        const x = (pt[0] + 180) / 360 * HW, y = (90 - pt[1]) / 180 * HH;
         if(prevLon === null || Math.abs(pt[0] - prevLon) > 180) g.moveTo(x, y);
         else g.lineTo(x, y);
         prevLon = pt[0];
@@ -3697,14 +3784,14 @@ const globe = (() => {
     PRT:[-9.6,36.8,-6,42.2], NOR:[4.5,57.8,31.5,71.3], CHL:[-75.5,-55,-66,-17]};
   function paintWarMap(){
     if(!highlightCtx || !highlightTex) return false; /* Three.js ainda não carregou */
-    const g = highlightCtx;
-    g.clearRect(0, 0, 2048, 1024);
+    const g = highlightCtx, HW = g.canvas.width, HH = g.canvas.height;
+    g.clearRect(0, 0, HW, HH);
     if(selectedLines){ earthGroup.remove(selectedLines); selectedLines.geometry.dispose(); selectedLines = null; }
     if(!features.length){ highlightTex.needsUpdate = true; return false; }
     const war = WAR_MAPS[warMode];
     /* oceano azul-claro chapado, igual aos mapas políticos de exemplo */
     g.fillStyle = "#a8d4f0";
-    g.fillRect(0, 0, 2048, 1024);
+    g.fillRect(0, 0, HW, HH);
     if(warFlags) ensureFlags();
     features.forEach(f => {
       const bloc = blocOf(f.id);
@@ -3714,8 +3801,8 @@ const globe = (() => {
       if(img && img !== "loading" && img !== "failed" && img.width){
         const bb = FLAG_BBOX[f.id] ||
           [f.bbox.minLon, f.bbox.minLat, f.bbox.maxLon, f.bbox.maxLat];
-        const x = (bb[0] + 180) / 360 * 2048, x2 = (bb[2] + 180) / 360 * 2048;
-        const y = (90 - bb[3]) / 180 * 1024, y2 = (90 - bb[1]) / 180 * 1024;
+        const x = (bb[0] + 180) / 360 * HW, x2 = (bb[2] + 180) / 360 * HW;
+        const y = (90 - bb[3]) / 180 * HH, y2 = (90 - bb[1]) / 180 * HH;
         g.save();
         featurePath(g, f);
         g.clip();
@@ -3734,6 +3821,7 @@ const globe = (() => {
       g.stroke();
     });
     highlightTex.needsUpdate = true;
+    poke();
     return true;
   }
   function setWarFlags(on){
@@ -3860,6 +3948,7 @@ const globe = (() => {
     if(barbOn && !barbGroup && ready) buildBarbarossa();
     if(barbGroup) barbGroup.visible = barbOn;
     if(barbOn) setBarbarossaProgress(barbProgress);
+    poke();
   }
   function setBarbarossaProgress(t){
     barbProgress = Math.max(0, Math.min(1, t));
@@ -3895,6 +3984,7 @@ const globe = (() => {
       barbCounter.tube.visible = barbCounter.head.visible = ct > 0.02;
       if(ct > 0.02) placeArrowHead(barbCounter, ct);
     }
+    poke();
   }
 
   /* liga/desliga o mapa histórico; cb recebe toque em batalha ou país */
@@ -3904,7 +3994,7 @@ const globe = (() => {
     if(cb) warPickCb = cb;
     if(!ready) return;
     /* capitais e arcos das notícias somem no mapa histórico (sem poluir) */
-    markers.forEach(m => { m.mesh.visible = !id; m.pulse.visible = !id; });
+    markers.forEach(m => { m.mesh.visible = !id; m.pulse.visible = !id && !TVULTRA; });
     if(borderLines) borderLines.visible = !id;
     arcs.forEach(a => { a.line.visible = !id;
       a.dots.forEach(d => d.visible = !id); });
@@ -3912,12 +4002,14 @@ const globe = (() => {
     if(infoPoints) infoPoints.visible = !id;
     buildWarMarkers();
     if(id){
+      if(!bordersLoaded) loadBorders(); /* TV: fronteiras só agora */
       if(!paintWarMap() && warPickCb) warPickCb({type: "bordersLoading"});
     } else if(state.country){
       highlightFeature(featureByIso3(state.country.iso3), true);
     } else {
       highlightFeature(null, false);
     }
+    poke();
   }
 
   /* ponto dentro do polígono (ray casting) com pré-filtro por bbox */
@@ -3953,6 +4045,7 @@ const globe = (() => {
 
   /* arcos animados entre países em destaque, com ponto de luz viajando */
   function buildArcs(pairs){
+    if(TVULTRA) return; /* sem arcos circulando na TV */
     arcs.forEach(a => {
       earthGroup.remove(a.line); a.line.geometry.dispose();
       a.dots.forEach(d => earthGroup.remove(d));
@@ -3989,7 +4082,7 @@ const globe = (() => {
 
   /* partículas de "chegada" de notícia em uma capital */
   function burstAt(country, urgent){
-    if(!ready || reducedMotion || warMode) return;
+    if(!ready || reducedMotion || warMode || TVULTRA) return;
     const origin = latLonToVec3(country.lat, country.lon, R * 1.012);
     const n = 26, pos = new Float32Array(n * 3), vel = [];
     const up = origin.clone().normalize();
@@ -4018,6 +4111,7 @@ const globe = (() => {
       m.pulse.material.color.set(m.urgent ? 0xfb7185 : 0x38bdf8);
       m.mesh.material.color.set(m.urgent ? 0xfb7185 : 0xfbbf24);
     });
+    poke();
   }
 
   /* voo suave da câmera até um país (easing cúbico) */
@@ -4030,8 +4124,9 @@ const globe = (() => {
     while(targetY - curY < -Math.PI) targetY += Math.PI * 2;
     flyAnim = {fromX: earthGroup.rotation.x, fromY: curY, toX: targetX, toY: targetY,
       fromZ: camera.position.z, toZ: zoom || Math.max(2.35, baseZoom(camera.aspect) - 0.65),
-      start: performance.now(), dur: reducedMotion ? 60 : 1400};
+      start: performance.now(), dur: reducedMotion ? 60 : TVULTRA ? 700 : 1400};
     state.lastInteract = Date.now() + 9000; // pausa a rotação enquanto lê
+    poke();
   }
   function resetView(){
     if(!ready) return;
@@ -4040,6 +4135,7 @@ const globe = (() => {
       fromZ: camera.position.z, toZ: baseZoom(camera.aspect), start: performance.now(), dur: reducedMotion ? 60 : 900};
     highlightFeature(null, false);
     state.lastInteract = Date.now();
+    poke();
   }
 
   /* interação: arrastar, zoom (roda/pinça), hover e clique */
@@ -4059,6 +4155,7 @@ const globe = (() => {
         const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
         if(pinchDist) camera.position.z = clampZoom(camera.position.z * pinchDist / d);
         pinchDist = d; moved += 10; state.lastInteract = Date.now();
+        poke();
         return;
       }
       if(dragging){
@@ -4067,7 +4164,7 @@ const globe = (() => {
         earthGroup.rotation.y += dx * 0.005;
         earthGroup.rotation.x = Math.max(-1.25, Math.min(1.25, earthGroup.rotation.x + dy * 0.004));
         lastX = e.clientX; lastY = e.clientY; state.lastInteract = Date.now();
-        hideTooltip();
+        hideTooltip(); poke();
       } else if(e.pointerType === "mouse"){
         onHover(e);
       }
@@ -4086,7 +4183,7 @@ const globe = (() => {
     wrap.addEventListener("wheel", e => {
       e.preventDefault();
       camera.position.z = clampZoom(camera.position.z + e.deltaY * 0.0022);
-      state.lastInteract = Date.now();
+      state.lastInteract = Date.now(); poke();
     }, {passive: false});
     wrap.addEventListener("pointerleave", hideTooltip);
   }
@@ -4170,6 +4267,7 @@ const globe = (() => {
   function featureByIso3(iso3){ return features.find(f => f.id === iso3) || null; }
   function showSelected(country){
     if(!ready) return;
+    if(TVULTRA && !bordersLoaded) loadBorders(); /* destaque chega quando der */
     highlightFeature(featureByIso3(country.iso3), true);
   }
 
@@ -4184,16 +4282,19 @@ const globe = (() => {
     if(lastAspect && (lastAspect < 1) !== (camera.aspect < 1) && !flyAnim)
       camera.position.z = baseZoom(camera.aspect);
     lastAspect = camera.aspect;
+    poke();
   }
 
   /* laço principal de animação (requestAnimationFrame, ~60 fps) */
   let lastTick = performance.now(), lastRender = 0;
   function tick(now){
-    requestAnimationFrame(tick);
-    /* TV/modo leve: globo a ~24 quadros/s (continua girando, sem fritar a TV);
-       aba escondida nem desenha */
+    /* TV ultra: NADA de laço contínuo — o globo fica parado e só desenha
+       de novo quando algo muda (voo até o país, arrastar, destaque).
+       Era o giro sem parar + vídeo ao vivo que derrubava a Philips. */
+    if(TVULTRA){ if(flyAnim || dragging) poke(); }
+    else requestAnimationFrame(tick);
     if(document.hidden) return;
-    if(LITE && now - lastRender < 42) return;
+    if(LITE && !TVULTRA && now - lastRender < 42) return;
     lastRender = now;
     const dt = Math.min(0.05, (now - lastTick) / 1000); lastTick = now;
     const time = now / 1000;
@@ -4205,12 +4306,12 @@ const globe = (() => {
       earthGroup.rotation.y = flyAnim.fromY + (flyAnim.toY - flyAnim.fromY) * ease;
       camera.position.z = flyAnim.fromZ + (flyAnim.toZ - flyAnim.fromZ) * ease;
       if(k >= 1) flyAnim = null;
-    } else if(state.rotating && !dragging && !reducedMotion && Date.now() - state.lastInteract > 4000){
+    } else if(!TVULTRA && state.rotating && !dragging && !reducedMotion && Date.now() - state.lastInteract > 4000){
       earthGroup.rotation.y += dt * 0.045; // rotação automática contínua
     }
 
-    /* pulsos nas capitais (intensidade ~ nº de manchetes) */
-    markers.forEach(m => {
+    /* pulsos nas capitais (intensidade ~ nº de manchetes) — fora na TV */
+    if(!TVULTRA) markers.forEach(m => {
       const wave = (time * (0.55 + m.intensity) + m.phase) % 1;
       const s = 0.7 + wave * (1.6 + m.intensity * 2.2);
       m.pulse.scale.set(s, s, s);
@@ -4219,15 +4320,15 @@ const globe = (() => {
       m.mesh.scale.set(breathe, breathe, breathe);
     });
 
-    /* anéis pulsantes das batalhas do mapa histórico */
-    warMarkers.forEach(m => {
+    /* anéis pulsantes das batalhas do mapa histórico — parados na TV */
+    if(!TVULTRA) warMarkers.forEach(m => {
       const wave = (time * 0.8 + m.phase) % 1;
       const s = 0.8 + wave * 1.5;
       m.ring.scale.set(s, s, s);
       m.ring.material.opacity = (1 - wave) * 0.95;
     });
 
-    barbCities.forEach(m => {
+    if(!TVULTRA) barbCities.forEach(m => {
       const wave = (time * 0.8 + m.phase) % 1;
       const sc = 0.8 + wave * 1.4;
       m.ring.scale.set(sc, sc, sc);
@@ -4235,7 +4336,7 @@ const globe = (() => {
     });
 
     /* pontos de luz percorrendo os arcos (3 por arco, circulando) */
-    arcs.forEach(a => {
+    if(!TVULTRA) arcs.forEach(a => {
       let bestFade = 0;
       a.dots.forEach(dot => {
         const u = (time * a.speed + a.offset + dot.userData.phase) % 1;
@@ -4248,9 +4349,9 @@ const globe = (() => {
     });
 
     /* anéis de informações orbitando + pontinhos brilhando na superfície */
-    if(!reducedMotion)
+    if(!reducedMotion && !TVULTRA)
       orbitRings.forEach(r => { r.points.rotation.z += dt * r.speed; });
-    if(infoPoints)
+    if(infoPoints && !TVULTRA)
       infoPoints.material.opacity = 0.38 + Math.sin(time * 1.7) * 0.16;
 
     /* partículas de chegada */
@@ -4282,8 +4383,9 @@ const globe = (() => {
       atmosphereMesh.position.x = x; atmosphereMesh.position.y = y;
       if(scale) atmosphereMesh.scale.setScalar(scale);
     }
+    poke();
   }
-  return {init, flyTo, resetView, buildArcs, burstAt, setIntensities, showSelected, setOffset, setWarMode, setWarFlags, setBarbarossa, setBarbarossaProgress, resize: onResize,
+  return {init, flyTo, resetView, buildArcs, burstAt, setIntensities, showSelected, setOffset, setWarMode, setWarFlags, setBarbarossa, setBarbarossaProgress, resize: onResize, poke,
     isReady: () => ready};
 })();
 
@@ -4344,7 +4446,7 @@ const ui = (() => {
     const foreign = (items || []).filter(it => translator.needsTranslation(it));
     if(!foreign.length){ setTranslateStatus(""); return; }
     setTranslateStatus(t("translating"));
-    const res = await translator.translateItems(foreign.slice(0, 15));
+    const res = await translator.translateItems(foreign.slice(0, TVULTRA ? 8 : 15));
     if(res.failed && !res.ok) setTranslateStatus(t("translateFailed"), true);
     else if(res.failed) setTranslateStatus(t("foreignWarn"), true);
     else setTranslateStatus(t("translatedOk"));
@@ -5434,6 +5536,13 @@ const ui = (() => {
       if(bp) bp.setAttribute("aria-pressed", "false");
     }
     syncPanel();
+    /* TV ultra: canais/rádios só carregam ao abrir a aba (sob demanda);
+       voltar pro globo redesenha o quadro parado */
+    if(TVULTRA){
+      if(view === "tv") syncVideoSection();
+      else if(view === "radio") syncRadioSection();
+      else globe.poke();
+    }
   }
 
   function updateGlobeFx(items){
@@ -5445,6 +5554,10 @@ const ui = (() => {
       }
     });
     globe.setIntensities(counts, urgents);
+    if(TVULTRA){ /* TV: só a cor dos marcadores, sem arcos/partículas */
+      if(Object.keys(urgents).length) toast("⚡ " + t("newUrgent"));
+      return;
+    }
     /* arcos ligando países que aparecem nos destaques (ou pares fixos) */
     const present = Object.keys(counts).map(iso => byIso3[iso]).filter(Boolean);
     /* muitos arcos circulando: países das notícias + catálogo inteiro,
@@ -5712,7 +5825,7 @@ const ui = (() => {
     scopeKey: "", country: null, region: null, channels: [], allChannels: [],
     /* "all" de propósito: antes o filtro Jornal escondia quase tudo
        (Peru parecia ter 2 canais; a lista aberta tem centenas) */
-    filter: "all", query: "", shown: LITE ? 30 : 60,
+    filter: "all", query: "", shown: PAGE,
     current: null, currentEmbed: null, hls: null, attempts: 0, token: 0, clipsQuery: "",
     failed: new Set(), /* canais que deram forbidden/fora do ar nesta sessão */
     /* lista dos vídeos p/ anterior/próximo sem sair do player */
@@ -5888,7 +6001,7 @@ const ui = (() => {
     const matched = (videoState.allChannels || []).filter(ch =>
       terms.some(term => ch.name.toLowerCase().includes(term)));
     videoState.channels = matched.length ? matched : (videoState.allChannels || []);
-    videoState.shown = 60;
+    videoState.shown = PAGE;
     renderChannels();
     setVideoStatus(matched.length
       ? "📺 " + region.name + ": " + matched.length + " canal(is) aberto(s) daí na lista. " +
@@ -6027,6 +6140,9 @@ const ui = (() => {
       if(!res.ok) throw new Error("lista " + res.status);
       const channels = parseM3u(await res.text(), source);
       channelCache.set(url, channels);
+      /* TV ultra: guarda no máximo 2 listas (a do país atual) */
+      if(TVULTRA) while(channelCache.size > 2)
+        channelCache.delete(channelCache.keys().next().value);
       return channels;
     } finally { clearTimeout(timer); }
   }
@@ -6227,14 +6343,31 @@ const ui = (() => {
     if(window.Hls && window.Hls.isSupported()){
       /* sem worker (webview de aplicativo/TV costuma bloquear) e sem
          credenciais/referência: vários forbidden somem assim */
+      /* TV ultra: buffer mínimo (o padrão guarda até 60 MB!) e nada de
+         pré-carregar — só o canal tocando, na qualidade que a TV aguenta */
       const hls = new window.Hls({enableWorker: false, lowLatencyMode: !LITE,
-        capLevelToPlayerSize: true, maxBufferLength: LITE ? 10 : 20,
-        maxMaxBufferLength: LITE ? 20 : 40, backBufferLength: LITE ? 0 : 30,
+        capLevelToPlayerSize: true,
+        maxBufferLength: TVULTRA ? 6 : LITE ? 10 : 20,
+        maxMaxBufferLength: TVULTRA ? 10 : LITE ? 20 : 40,
+        maxBufferSize: (TVULTRA ? 8 : LITE ? 20 : 60) * 1000 * 1000,
+        backBufferLength: LITE ? 0 : 30,
+        fragLoadingMaxRetry: TVULTRA ? 2 : 6,
         xhrSetup: xhr => { try{ xhr.withCredentials = false; }catch(e){} }});
       videoState.hls = hls;
       hls.loadSource(route.url);
       hls.attachMedia(v);
-      hls.on(window.Hls.Events.MANIFEST_PARSED, start);
+      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        /* TV ultra: teto de qualidade ~480p (decodificar 1080p junto
+           com o resto era o que apagava a Philips em ~1 min) */
+        if(TVULTRA && hls.levels && hls.levels.length > 1){
+          let cap = 0;
+          hls.levels.forEach((lv, i) => {
+            if((lv.height || 0) <= 480) cap = i;
+          });
+          try{ hls.autoLevelCapping = cap; }catch(e){}
+        }
+        start();
+      });
       let mediaRecovered = false;
       hls.on(window.Hls.Events.ERROR, (ev, data) => {
         if(!data || !data.fatal || token !== videoState.token) return;
@@ -6288,7 +6421,7 @@ const ui = (() => {
   async function fetchClips(query){
     const url = "https://api.dailymotion.com/videos?search=" +
       encodeURIComponent(query) +
-      "&limit=16&sort=recent&fields=id,title,created_time,thumbnail_360_url,duration,url";
+      "&limit=" + (TVULTRA ? 8 : 16) + "&sort=recent&fields=id,title,created_time,thumbnail_360_url,duration,url";
     const res = await fetch(url);
     if(!res.ok) throw new Error("vídeos " + res.status);
     const data = await res.json();
@@ -6299,7 +6432,7 @@ const ui = (() => {
       if(it.duration && it.duration < 15) return;
       seen.add(key); out.push(it);
     });
-    return out.slice(0, 10);
+    return out.slice(0, TVULTRA ? 6 : 10);
   }
   function renderClips(clips, queryLabel){
     videoState.clips = clips;
@@ -6318,7 +6451,7 @@ const ui = (() => {
         ? Math.floor(it.duration / 60) + ":" + String(it.duration % 60).padStart(2, "0") : "";
       return '<button class="clipCard" data-clip="' + i + '" aria-label="Assistir: ' +
         escapeHtml(it.title) + '">' +
-        (it.thumbnail_360_url
+        (it.thumbnail_360_url && !TVULTRA
           ? '<img src="' + escapeHtml(it.thumbnail_360_url) + '" alt="" loading="lazy" />' : "") +
         '<span class="clipBody"><span class="clipTitle">▶ ' + escapeHtml(it.title) + '</span>' +
         '<span class="clipMeta">' + escapeHtml([when, dur].filter(Boolean).join(" · ")) +
@@ -6389,7 +6522,7 @@ const ui = (() => {
     $("linkYoutubeNews").href = "https://www.youtube.com/results?search_query=" +
       encodeURIComponent(ytNews);
     /* país novo: lista completa de novo (sem filtro/busca escondendo canal) */
-    videoState.filter = "all"; videoState.query = ""; videoState.shown = 60;
+    videoState.filter = "all"; videoState.query = ""; videoState.shown = PAGE;
     $("channelSearch").value = "";
     document.querySelectorAll("[data-chan-filter]").forEach(b =>
       b.setAttribute("aria-pressed", b.dataset.chanFilter === "all" ? "true" : "false"));
@@ -6449,6 +6582,8 @@ const ui = (() => {
     section.style.display = "";
     if(scope.key === videoState.scopeKey) return;
     stopVideo(true);
+    /* TV ultra: não busca canais/vídeos enquanto a aba TV não abrir */
+    if(TVULTRA && document.body.dataset.view !== "tv") return;
     loadVideoScope(scope, false);
   }
   /* =====================================================================
@@ -6515,7 +6650,7 @@ const ui = (() => {
   const RADIO_VOL_KEY = "mundoNoticias3d.radioVolume.v1";
   const radioState = {
     scopeKey: "", country: null, stations: [], total: 0, filter: "all",
-    query: "", shown: LITE ? 30 : 60, current: null, playing: false, wantPlay: false,
+    query: "", shown: PAGE, current: null, playing: false, wantPlay: false,
     starting: false, attempts: 0, failed: new Set(), hls: null,
     watchdog: null, loadToken: 0, searchedFor: ""
   };
@@ -6634,7 +6769,7 @@ const ui = (() => {
     $("radioFilters").querySelectorAll("[data-radio-filter]").forEach(btn =>
       btn.addEventListener("click", () => {
         radioState.filter = btn.dataset.radioFilter;
-        radioState.shown = LITE ? 30 : 60; sfxClick();
+        radioState.shown = PAGE; sfxClick();
         renderRadioFilters(); renderRadioList();
       }));
   }
@@ -6683,7 +6818,7 @@ const ui = (() => {
         (failed ? " failed" : "") + '" data-radio-row="' + escapeHtml(st.uuid) + '">' +
         '<button class="radioMain" data-radio-play="' + escapeHtml(st.uuid) + '" aria-label="' +
         (isCurrent && radioState.playing ? "Pausar " : "Tocar ") + escapeHtml(st.name) + '">' +
-        (st.favicon
+        (st.favicon && !TVULTRA
           ? '<img class="radioLogo" src="' + escapeHtml(st.favicon) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;radioLogo&quot;>📻</span>\'">'
           : '<span class="radioLogo">📻</span>') +
         '<span class="radioTexts"><span class="radioName">' +
@@ -6700,7 +6835,7 @@ const ui = (() => {
     const radioRest = Math.max(0, list.length - radioState.shown);
     $("btnRadioMore").hidden = radioRest <= 0;
     $("btnRadioMore").textContent = "⬇ Mostrar mais rádios (" +
-      Math.min(LITE ? 30 : 60, radioRest) + " de " + radioRest + " restantes)";
+      Math.min(PAGE, radioRest) + " de " + radioRest + " restantes)";
   }
   function updateRadioNow(){
     const st = radioState.current;
@@ -6810,7 +6945,9 @@ const ui = (() => {
       const url = st._triedAlt && st.altUrl ? st.altUrl : st.url;
       if(/\.m3u8(\?|$)/i.test(url) && window.Hls && window.Hls.isSupported()){
         const hls = new window.Hls({enableWorker: false,
-          maxBufferLength: LITE ? 10 : 30, backBufferLength: 0});
+          maxBufferLength: TVULTRA ? 6 : LITE ? 10 : 30,
+          maxBufferSize: (TVULTRA ? 4 : 20) * 1000 * 1000,
+          backBufferLength: 0});
         radioState.hls = hls;
         hls.loadSource(url);
         hls.attachMedia(a);
@@ -6888,7 +7025,7 @@ const ui = (() => {
   async function loadRadios(scope){
     const token = ++radioState.loadToken;
     radioState.country = scope.country;
-    radioState.filter = "all"; radioState.query = ""; radioState.shown = LITE ? 30 : 60;
+    radioState.filter = "all"; radioState.query = ""; radioState.shown = PAGE;
     radioState.searchedFor = "";
     $("radioSearchInput").value = "";
     const name = scopeName(scope.country);
@@ -6904,7 +7041,7 @@ const ui = (() => {
     $("btnRadioMore").hidden = true;
     renderRadioFilters();
     const cc = scope.country ? scope.country.iso2 : "";
-    const limit = LITE ? (cc ? 300 : 150) : (cc ? 800 : 300);
+    const limit = TVULTRA ? (cc ? 120 : 60) : LITE ? (cc ? 300 : 150) : (cc ? 800 : 300);
     try{
       const jobs = [radioFetchJson("/json/stations/search?hidebroken=true" +
         "&order=clickcount&reverse=true&limit=" + limit +
@@ -6949,6 +7086,8 @@ const ui = (() => {
     section.style.display = "";
     const key = "r:" + scope.key;
     if(key === radioState.scopeKey) return;
+    /* TV ultra: rádios só ao abrir a aba Rádios */
+    if(TVULTRA && document.body.dataset.view !== "radio") return;
     radioState.scopeKey = key;
     loadRadios(scope);
   }
@@ -6983,7 +7122,7 @@ const ui = (() => {
       else toast("⭐ Toque numa rádio primeiro, depois guarde nas favoritas");
     });
     $("btnRadioMore").addEventListener("click", () => {
-      radioState.shown += LITE ? 30 : 60; sfxClick(); renderRadioList();
+      radioState.shown += PAGE; sfxClick(); renderRadioList();
     });
     $("radioList").addEventListener("click", e => {
       const favBtn = e.target.closest("[data-radio-fav]");
@@ -7006,7 +7145,7 @@ const ui = (() => {
     let searchTimer = null, serverTimer = null;
     $("radioSearchInput").addEventListener("input", e => {
       radioState.query = e.target.value.trim();
-      radioState.shown = LITE ? 30 : 60;
+      radioState.shown = PAGE;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(renderRadioList, 200);
       /* não achou na lista carregada: procura pelo nome na fonte inteira do país */
@@ -7336,6 +7475,7 @@ const ui = (() => {
       }
     }
     showPlayerControls(); updatePlayerControls();
+    if(!fakeFull) globe.poke(); /* globo parado volta a aparecer */
   }
   function exitPlayerFull(){
     if(document.fullscreenElement || document.webkitFullscreenElement){
@@ -7464,7 +7604,7 @@ const ui = (() => {
         videoState.channels = mergeChannels([await fetchChannels(
           "https://iptv-org.github.io/iptv/categories/news.m3u", "iptv")]);
         videoState.allChannels = videoState.channels;
-        videoState.filter = "all"; videoState.query = ""; videoState.shown = 60;
+        videoState.filter = "all"; videoState.query = ""; videoState.shown = PAGE;
         $("channelSearch").value = "";
         document.querySelectorAll("[data-chan-filter]").forEach(b =>
           b.setAttribute("aria-pressed", b.dataset.chanFilter === "all" ? "true" : "false"));
@@ -7491,11 +7631,11 @@ const ui = (() => {
       }));
     $("channelSearch").addEventListener("input", e => {
       videoState.query = e.target.value;
-      videoState.shown = 60;
+      videoState.shown = PAGE;
       renderChannels();
     });
     $("btnMoreChannels").addEventListener("click", () => {
-      videoState.shown += LITE ? 40 : 120;
+      videoState.shown += PAGE;
       sfxClick(); renderChannels();
     });
     $("videoSearchForm").addEventListener("submit", e => {
@@ -7836,7 +7976,7 @@ const ui = (() => {
     /* abertura jornal de TV: Portal de Notícias Microtexas Brasil (~6,5s, pulável) */
     const intro = $("intro");
     let introTimer = null;
-    for(let i = 0; i < 42; i++){
+    for(let i = 0; i < (TVULTRA ? 0 : 42); i++){
       const spark = document.createElement("span");
       spark.className = "spark";
       spark.style.setProperty("--a", Math.round(Math.random() * 360) + "deg");
@@ -7851,12 +7991,13 @@ const ui = (() => {
     }
     function showIntro(withVoice){
       intro.classList.remove("hide");
-      /* reinicia as animações da explosão */
-      intro.querySelectorAll("*").forEach(el => {
+      /* reinicia as animações da explosão (na TV ela é parada) */
+      if(!TVULTRA) intro.querySelectorAll("*").forEach(el => {
         el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
       });
       clearTimeout(introTimer);
-      introTimer = setTimeout(hideIntro, reducedMotion ? 1400 : 6500);
+      introTimer = setTimeout(hideIntro,
+        reducedMotion ? 1400 : TVULTRA ? 4200 : 6500);
       if(withVoice && openingAuto){
         if(openingGesture) playOpening();
         else {
@@ -8275,7 +8416,8 @@ const ui = (() => {
     populateVoices();
     setTimeout(populateVoices, 600);   /* Android popula as vozes com atraso */
     setTimeout(populateVoices, 2000);
-    voice.checkPiperStored().then(() => populateVoices());
+    /* TV/leve: NÃO lê o modelo da voz (~60 MB) ao abrir — só no ▶ Ler */
+    if(!LITE) voice.checkPiperStored().then(() => populateVoices());
     /* voz do Billy se prepara sozinha ao abrir, em segundo plano:
        quando apertar Ler, ela já está ativa — sem baixar e sem Google.
        Na TV/modo leve NÃO: carregar o modelo ao abrir derrubava o
@@ -8325,10 +8467,11 @@ const ui = (() => {
        vídeo/rádio tocando ou com a tela escondida, para não pesar nem cair) */
     setInterval(() => {
       if(document.hidden) return;
-      if(LITE && ((videoState.current && !videoState.clipPlaying) ||
+      /* TV: nunca atualiza por cima de vídeo/rádio/tela cheia */
+      if(LITE && (fakeFull || (videoState.current && !videoState.clipPlaying) ||
                   (radioState.current && radioState.playing))) return;
       refresh(true, true);
-    }, (LITE ? 15 : CONFIG.refreshMinutes) * 60000);
+    }, (TVULTRA ? 30 : LITE ? 15 : CONFIG.refreshMinutes) * 60000);
   }
 
   return {init, selectCountry, showWorld, refresh};
