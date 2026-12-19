@@ -638,7 +638,12 @@
   .videoActions .smallBtn:last-child{grid-column:span 2}
   .videoSubTitle{margin:16px 0 9px;font-size:16px;font-weight:850}
   .chanFilters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+  .chanSearch{display:flex;gap:8px;margin-bottom:9px}
+  .chanSearch input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--border);
+    background:var(--card);padding:10px 13px;font-size:16px;color:var(--text)}
+  #channelCount{margin:0 0 9px;font-size:13.5px;font-weight:750;color:var(--muted);line-height:1.45}
   #channelList{display:flex;flex-wrap:wrap;gap:7px}
+  #btnMoreChannels{margin-top:10px;width:100%;justify-content:center;min-height:48px}
   .chanBtn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;
     padding:7px 13px;font-size:13.5px;font-weight:700;min-height:40px;display:inline-flex;align-items:center;gap:7px}
   .chanBtn:hover{background:var(--card-hover)}
@@ -666,6 +671,9 @@
      somem sozinhos depois de alguns segundos tocando */
   #pcTap{position:absolute;inset:0;z-index:3;display:none}
   #playerWrap.modeLive #pcTap,#playerWrap.modeClip #pcTap{display:block}
+  /* player oficial incorporado: sem os nossos botões na tela, o toque
+     chega no player da emissora (play/volume de lá) */
+  #playerWrap.modeEmbed:not(.showControls) #pcTap{display:none}
   #playerWrap.modeLive:not(.showControls) #pcTap,
   #playerWrap.modeClip:not(.showControls) #pcTap{cursor:none}
   #playerControls{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;
@@ -1219,11 +1227,18 @@
       </div>
       <h3 class="videoSubTitle" id="channelTitle">📡 Canais abertos do lugar</h3>
       <div class="chanFilters" role="group" aria-label="Filtrar canais">
-        <button class="chip" data-chan-filter="news" aria-pressed="true">📰 Jornal</button>
+        <button class="chip" data-chan-filter="all" aria-pressed="true">📡 Todos os canais</button>
+        <button class="chip" data-chan-filter="news" aria-pressed="false">📰 Jornal</button>
         <button class="chip" data-chan-filter="local" aria-pressed="false">📺 TV local</button>
-        <button class="chip" data-chan-filter="all" aria-pressed="false">Todos</button>
       </div>
+      <div class="chanSearch">
+        <input id="channelSearch" type="search" autocomplete="off"
+          placeholder="Buscar canal pelo nome: TV Perú, Cubavisión, Latina…"
+          aria-label="Buscar canal pelo nome" />
+      </div>
+      <p id="channelCount" role="status"></p>
       <div id="channelList" aria-live="polite"></div>
+      <button class="smallBtn" id="btnMoreChannels" hidden>⬇ Mostrar mais canais</button>
       <h3 class="videoSubTitle" id="clipTitle">🎬 Vídeos dos acontecimentos</h3>
       <form class="videoSearch" id="videoSearchForm">
         <input id="videoSearchInput" type="search" autocomplete="off"
@@ -1312,12 +1327,12 @@
       <button class="vBtn" id="btnPauseVoice" aria-label="Pausar voz">⏸ <span class="lbl">Pausar</span></button>
       <button class="vBtn" id="btnNextVoice" aria-label="Pular para a próxima notícia completa">⏭ <span class="lbl">Próxima notícia</span></button>
       <button class="vBtn" id="btnStopVoice" aria-label="Parar voz">⏹ <span class="lbl">Parar</span></button>
-      <button class="vBtn" id="btnDownloadVoice" aria-label="Baixar a voz do Billy, nordestina e recifense, para narrar o jornal">⬇ Voz do Billy nordestina (~92 MB)</button>
+      <button class="vBtn ready" id="btnDownloadVoice" aria-label="Voz do Billy nordestina ativa desde a abertura, embutida no programa. Toque para testar">🎙️ Voz do Billy ativa</button>
       <button class="vBtn" id="btnAutoNarrate" aria-pressed="false">🎙 <span data-i18n="autoNarrate">Automática</span></button>
       <button class="vBtn" id="btnVoiceOpts" aria-expanded="false" aria-label="Mais opções de voz">🎚 Voz</button>
       <button class="vBtn" id="btnCloseVoice" aria-label="Fechar a faixa de narração" title="Fechar esta parte de baixo">✕ Fechar</button>
     </div>
-    <div id="voiceProgressWrap" role="progressbar" aria-label="Progresso do download da voz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="voiceProgressBar"></div></div>
+    <div id="voiceProgressWrap" role="progressbar" aria-label="Progresso da preparação da voz do Billy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="voiceProgressBar"></div></div>
     <p id="voiceProgressText" role="status" aria-live="polite"></p>
     <div class="vrow mainRow">
       <button class="vBtn" id="btnSpeakAll">📰 <span data-i18n="speakAll">Jornal completo</span></button>
@@ -1375,9 +1390,9 @@
     <ul>
       <li>Arraste para girar, roda do mouse ou pinça para zoom, clique em um país (ou no marcador da capital) para selecioná-lo.</li>
       <li>Teclado: <code>←</code> <code>→</code> trocam de país, <code>Enter</code> seleciona, <code>Espaço</code> pausa/retoma a rotação.</li>
-      <li><strong>Abertura:</strong> ao abrir, aparece a abertura de jornal de TV <strong>Portal de Notícias Microtexas Brasil</strong> (toque para pular) e a voz do jornal saúda sem citar nome de pessoa: “Olá! Bem-vindo ao Portal de Notícias Microtexas Brasil”. Para ver de novo: <strong>🎙️ Ler → 🎚 Voz → ▶ Abertura</strong>; o <strong>🔔/🔕</strong> ao lado liga e desliga a abertura automática.</li>
+      <li><strong>Abertura:</strong> ao abrir, aparece a abertura de jornal de TV <strong>Portal de Notícias Microtexas Brasil</strong> (toque para pular) com <strong>vinheta urgente de jornal (breaking news)</strong> gerada no próprio programa e a voz do Billy saudando sem citar nome de pessoa: “Olá! Bem-vindo ao Portal de Notícias Microtexas Brasil”. Para ver de novo: <strong>🎙️ Ler → 🎚 Voz → ▶ Abertura</strong>; o <strong>🔔/🔕</strong> ao lado liga e desliga a abertura automática.</li>
       <li><strong>Barra de baixo:</strong> quatro botões grandes — <strong>📰 Notícias</strong>, <strong>📺 TV/Vídeos</strong>, <strong>📻 Rádios</strong> e <strong>🎙️ Ler</strong> (a narração abre e fecha ali, no <strong>✕ Fechar</strong> do painel dela). Uma seção por vez, cada uma com a sua rolagem; no celular, tocar de novo no botão da seção aberta — ou no <strong>✕</strong> do painel — volta para o globo livre. Guerras, tema, sons, ajuda, idioma e <strong>⚙️ APIs</strong> ficam escondidos em <strong>☰ Menu</strong>, no canto do globo, e busca e filtros abrem em <strong>Mostrar filtros</strong> dentro das Notícias: tudo fechado ao abrir o programa, nada acavalado na primeira tela.</li>
-      <li><strong>📺 TV ao vivo e vídeos (o principal):</strong> clicou num país no globo (ex.: <strong>Haiti</strong>), o painel abre com a <strong>TV/jornal ao vivo daquele lugar com sinal aberto</strong>, os <strong>vídeos dos acontecimentos</strong> de lá, os <strong>jornais pequeno e grande</strong> e os <strong>links diretos</strong> (jornal, ao vivo, programas ao vivo, acontecimentos) — tudo num lugar só, clicou e assiste. Vale para <strong>todos os países</strong>: a lista de canais abertos é buscada por país na hora; canal fora do ar ou bloqueado, o app tenta o próximo sozinho e avisa. <strong>🌐 Mundo</strong> mostra jornais ao vivo e vídeos do mundo todo. No <strong>Brasil</strong> (e no Mundo) tem ainda <strong>🇧🇷 Brasil por estado</strong>: <strong>Santa Catarina = NDTV ao vivo</strong> (SC no Ar, Balanço Geral SC, Cidade Alerta SC), <strong>Pernambuco = JC/TV Jornal ao vivo</strong> (Rádio Jornal, Balanço de Notícias) e os outros 25 estados na lista. Em cada notícia, <strong>🎬 Vídeo desta notícia</strong> busca o vídeo daquele acontecimento, e a busca de vídeos aceita qualquer assunto (terremoto, eleição, futebol…). A leitura em voz continua disponível embaixo, mas quem manda agora é o vídeo.</li>
+      <li><strong>📺 TV ao vivo e vídeos (o principal):</strong> clicou num país no globo (ex.: <strong>Haiti</strong>), o painel abre com a <strong>TV/jornal ao vivo daquele lugar com sinal aberto</strong>, os <strong>vídeos dos acontecimentos</strong> de lá, os <strong>jornais pequeno e grande</strong> e os <strong>links diretos</strong> (jornal, ao vivo, programas ao vivo, acontecimentos) — tudo num lugar só, clicou e assiste. Vale para <strong>todos os países</strong>: a lista completa de canais abertos daquele país é buscada na hora (jornal, TV local, esporte, música… — <strong>Peru</strong> tem centenas; <strong>Cuba</strong> tem Canal Caribe, Cubavisión, Cubavisión Internacional, Multivisión, Tele Rebelde e mais), com <strong>busca pelo nome do canal</strong>, filtro 📰 Jornal / 📺 TV local e botão <strong>Mostrar mais</strong>. Só sinal aberto e gratuito (sem canal pago). Canal fora do ar ou bloqueado, o app tenta outra rota dele e depois o próximo sozinho e avisa. <strong>🌐 Mundo</strong> mostra jornais ao vivo e vídeos do mundo todo. No <strong>Brasil</strong> (e no Mundo) tem ainda <strong>🇧🇷 Brasil por estado</strong>: <strong>Santa Catarina = NDTV ao vivo</strong> (SC no Ar, Balanço Geral SC, Cidade Alerta SC), <strong>Pernambuco = JC/TV Jornal ao vivo</strong> (Rádio Jornal, Balanço de Notícias) e os outros 25 estados na lista. Em cada notícia, <strong>🎬 Vídeo desta notícia</strong> busca o vídeo daquele acontecimento, e a busca de vídeos aceita qualquer assunto (terremoto, eleição, futebol…). A leitura em voz continua disponível embaixo, mas quem manda agora é o vídeo.</li>
       <li><strong>Jornal completo:</strong> o botão principal <strong>▶ Ler jornal completo</strong> lê <strong>cada notícia inteira, uma depois da outra</strong> — não só as manchetes. Ele busca o texto completo da próxima matéria enquanto lê a atual, mostra “notícia X de Y” e o parágrafo atual na tela de leitura, e o botão <strong>⏭ Próxima notícia</strong> pula para a matéria seguinte. Só lê manchete quem tocar em <strong>▶ Só a manchete</strong> num card ou no <strong>Resumo mundial</strong>.</li>
       <li><strong>Notícia completa:</strong> em cada card, <strong>▶ Ler notícia completa</strong> confere todas as rotas de busca (fonte, leitor de texto, proxies e versão AMP), espera todas responderem, pega a versão com mais parágrafos, mostra o total final na tela, traduz para português e narra só o título e os parágrafos reais da matéria, em ordem, até o fim — sem data solta, menu, “entrar na conta”, assinatura, publicidade, rodapé ou links relacionados (pausar, próximo e parar na tela de leitura). Se a tradução de algum parágrafo falhar, ele é lido no idioma original — a matéria completa encontrada nunca volta para o resumo de 1 parágrafo. Nas notícias da época dos mapas de guerra, o texto completo de cada notícia também é narrado até o fim. Se a fonte bloquear o texto completo, o app avisa e lê o máximo disponível, sem inventar texto. A leitura é só para você, no aparelho — a matéria não é republicada.</li>
       <li><strong>Mapas históricos:</strong> em <strong>☰ Menu</strong>, no canto do globo, os botões <strong>🗺️ 1ª Guerra</strong> e <strong>🗺️ 2ª Guerra</strong> pintam o globo como mapa político chapado (Eixo cinza-escuro, URSS vermelho, Reino Unido verde, Brasil verde forte, neutros bege; fronteiras atuais como aproximação), com legenda grande e batalhas ⚔️. O botão <strong>🏳️ Bandeiras nos países</strong> preenche cada país com a própria bandeira. Dentro da 2ª Guerra, o botão laranja <strong>⚔️ Operação Barbarossa (1941)</strong> mostra a invasão alemã da URSS com setas animadas dos três grupos de exércitos, cidades com nome e data, linha de frente e linha do tempo com <strong>▶ Play</strong> de junho a dezembro de 1941. Ao abrir um mapa, o painel lateral vira <strong>📰 Notícias da época</strong> daquele mapa (manchetes históricas com data, ▶ Ouvir narra em português), separadas das notícias atuais, que voltam ao sair em <strong>✕ Voltar às notícias</strong>.</li>
@@ -1407,10 +1422,10 @@
       <li>CORS: alguns feeds bloqueiam acesso direto; por isso o proxy RSS. Se tudo falhar (ex.: offline), o app mostra manchetes de <strong>demonstração</strong>, claramente marcadas.</li>
       <li>Cotas: rss2json e GDELT têm limites gratuitos; o cache de 10 minutos e a atualização a cada 5 minutos reduzem as chamadas.</li>
       <li>Direitos: a leitura completa acontece só no seu aparelho, para você ouvir; nada é republicado nem guardado em servidor nosso. Algumas fontes bloqueiam o texto (paywall/CORS) — aí o app avisa e lê o máximo que conseguiu.</li>
-      <li>Voz do Billy: em <strong>🎙️ Ler</strong>, toque em <strong>⬇ Voz do Billy nordestina (~92 MB)</strong> uma única vez (de preferência no Wi-Fi). Como ainda não existe uma voz Piper recifense pronta, o jornal usa a base masculina neural aberta <strong>Piper Faber pt-BR</strong> com <strong>ritmo mais ligeiro, tom mais vivo e pegada nordestina/recifense do Billy</strong> nos anúncios (“Oxente! Bora ler o jornal completo, visse?”), rodando no próprio aparelho, sem chave e sem enviar texto para servidor. Ela fica guardada no navegador para as próximas vezes. Enquanto não baixa — ou no aplicativo, celular, tablet e TV onde a voz baixada não estiver pronta — a leitura <strong>nunca fica muda</strong>: entra sozinha, avisando na tela, primeiro a <strong>voz pt-BR do aparelho</strong> e, se o aparelho não tiver voz (comum em aplicativo/TV), a <strong>reserva online</strong>, até a voz do Billy ficar pronta.</li>
-      <li>Layout: primeira tela limpa — globo grande e livre ocupando a parte principal, posicionado mais embaixo, e barra de baixo com quatro botões grandes (Notícias, TV/Vídeos, Rádios e Ler); uma seção por vez, com rolagem própria, e voz, guerras, filtros e APIs em painéis que abrem ao tocar, fechados ao abrir — nada acavalado, nada cobrindo o globo nem cortando o texto (no tablet e na TV, letras e botões maiores, com foco bem visível para o controle remoto). A narração funciona no aplicativo, celular, tablet e TV: voz do Billy baixada, voz do aparelho ou reserva online, nessa ordem, sempre avisando na tela.</li>
+      <li>Voz do Billy: a narração já abre com a <strong>voz do Billy nordestina/recifense ativa e embutida no programa</strong> — sem baixar nada, sem sair do sistema na TV e sem cair para a voz do Google. Como ainda não existe uma voz Piper recifense pronta, o jornal usa a base masculina neural aberta <strong>Piper Faber pt-BR</strong> (arquivo da voz servido junto com o programa) com <strong>ritmo mais ligeiro, tom mais vivo e pegada nordestina/recifense do Billy</strong> nos anúncios (“Oxente! Bora ler o jornal completo, visse?”), rodando no próprio aparelho, sem chave e sem enviar texto para servidor. Ela se prepara sozinha em segundo plano ao abrir; só se ela falhar neste aparelho é que entra, avisando na tela, a reserva (voz do aparelho ou online). Toque em <strong>🎙️ Voz do Billy ativa</strong> para testar.</li>
+      <li>Layout: primeira tela limpa — globo grande e livre ocupando a parte principal, posicionado mais embaixo, e barra de baixo com quatro botões grandes (Notícias, TV/Vídeos, Rádios e Ler); uma seção por vez, com rolagem própria, e voz, guerras, filtros e APIs em painéis que abrem ao tocar, fechados ao abrir — nada acavalado, nada cobrindo o globo nem cortando o texto (no tablet e na TV, letras e botões maiores, com foco bem visível para o controle remoto). A narração funciona no aplicativo, celular, tablet e TV: voz do Billy embutida desde a abertura; reserva só se ela falhar, sempre avisando na tela.</li>
       <li><strong>Celular, tablet e TV:</strong> esta versão já está preparada para gerar o aplicativo (APK) atualizado no Android, com o globo mais embaixo e a narração funcionando dentro do app. Na <strong>TV Philips com Titan OS</strong>, que não instala APK de Android nem aceita aplicativo sem aprovação da loja, o caminho sem aprovação é abrir o jornal no <strong>navegador da TV</strong> e salvar nos favoritos/tela inicial — abre igual, com botões grandes para o controle remoto.</li>
-      <li>Canais com <strong>forbidden (403)</strong>: o app tenta outra rota do mesmo canal na lista pública e, se não abrir, pula sozinho para o próximo canal que funciona, marcando com ⚠️ os que falharam. Toque num canal ⚠️ para tentar de novo.</li>
+      <li>Canais com <strong>forbidden (403)</strong>: o app tenta outra rota do mesmo canal (sinal reserva ou o <strong>player oficial da emissora</strong>, como o da TV Cubana) e, se não abrir, pula sozinho para o próximo canal que funciona, marcando com ⚠️ os que falharam. Toque num canal ⚠️ para tentar de novo. Canal marcado <strong>só no app</strong> tem sinal http, que a página segura da TV bloqueia — no aplicativo ele pode abrir.</li>
     </ul>
     <h3>Sugestões de melhoria</h3>
     <ul>
@@ -1634,7 +1649,7 @@ const I18N = {
     now:"agora mesmo",minAgo:"há {n} min",hourAgo:"há {n} h",hoursAgo:"há {n} horas",dayAgo:"há {n} dia",daysAgo:"há {n} dias",
     headlinesOf:"Manchetes de",from:"Fonte",voiceAuto:"⭐ Automática — voz masculina pt-BR (pegada nordestina)",
     selectedCountry:"País selecionado",globeReady:"Globo pronto — clique em um país",
-    helpClose:"Fechar",newUrgent:"Notícia urgente chegou",minPanel:"Recolher painel para ver o globo",expandPanel:"Expandir painel",reading:"🔊 Lendo",pausedVoice:"⏸️ Voz pausada — aperte ▶ Continuar",stoppedVoice:"⏹️ Leitura parada",voiceBlocked:"⚠️ A voz não saiu agora. Confira a internet e o volume e aperte ▶ de novo — a leitura usa a voz do aparelho ou a reserva online automaticamente.",noPtVoice:"⚠️ Não achei voz em português neste aparelho — vou ler com a voz padrão disponível.",pressPlay:"Aperte ▶ Ler jornal completo para eu ler cada notícia inteira.",autoOn:"🎙️ Narração automática ligada: vou ler ao abrir cada país.",autoOff:"Narração automática desligada.",noHeadlinesYet:"Ainda não há manchetes para ler — aguarde carregar.",playBig:"▶ Ler jornal completo",playContinue:"▶ Continuar",playPause:"⏸ Pausar",testVoice:"🗣️ Testar voz",testPhrase:"Oxente! Eu sou o Billy, com a voz nordestina daqui de Recife. Bora ler o jornal completo, notícia por notícia, inteira, visse?",onlineVoice:"⚠️ Reserva online (voz do Google, robótica)",translating:"🌐 Traduzindo as manchetes para português…",translatedOk:"✅ Manchetes traduzidas para português.",translateFailed:"⚠️ Não consegui traduzir agora (rede ou cota). Vou ler mesmo assim com voz em português.",translatedBadge:"Traduzido",listenThis:"▶ Ouvir",readingIntro:"Beleza, bora pras manchetes em português, visse?",translatingIntro:"Segura aí um pouquinho, visse? Vou traduzir e já leio pra você em português.",voiceOnlineInfo:"⚠️ Sem voz pt-BR neste aparelho: vou usar a reserva do Google (robótica). No Microsoft Edge tem voz humana.",newHeadlinesCalm:"📰 Chegaram manchetes novas no globo. A lista ficou parada para você ler com calma — toque em Mundo ou País para atualizar.",foreignWarn:"⚠️ Algumas manchetes não traduziram; lendo com voz em português mesmo assim.",originalTitle:"Título original",filtersLabel:"🔎 Buscar e filtrar",hideFilters:"Esconder filtros",showFilters:"Mostrar filtros",voiceOpts:"🎚️ Voz",naturalVoice:"⭐ voz natural/neural",googleVoice:"voz do Google",deviceVoice:"voz do aparelho",voiceChosen:"🗣️ Voz escolhida: ",noNaturalTip:"Sem voz natural/neural neste aparelho: usando a melhor daqui ({name}). Baixe a voz do Billy nordestina no botão ⬇ pra pegada recifense.",roboticWarn:"⚠️ Sem voz pronta neste aparelho agora: usando a reserva online pra leitura não ficar muda. Pra voz do Billy nordestina, baixe no botão ⬇.",downloadVoice:"⬇ Voz do Billy nordestina (~92 MB)",voiceDownloading:"⬇ Baixando a voz do Billy…",voiceReadyBtn:"✅ Voz do Billy pronta",voiceStoredBtn:"✅ Voz do Billy baixada",voiceReadyNote:"✅ Voz do Billy nordestina/recifense pronta neste aparelho — base masculina Piper Faber com ritmo, tom e pegada recifense ajustados. É ela que narra o jornal completo, sem voz do Google.",voiceStoredNote:"✅ Voz do Billy nordestina/recifense já baixada neste aparelho — aperte ▶ Ler jornal completo que eu preparo e narro com ela, visse?",voiceDownloadNote:"⬇ Baixe a voz do Billy nordestina/recifense (~92 MB, 1 vez, melhor no Wi-Fi): base masculina Piper Faber com ritmo e tom na pegada recifense. Enquanto isso, a leitura já funciona com a reserva avisada ({name}) — no aplicativo, celular, tablet e TV também.",reserveWarn:"🗣️ Lendo com a voz deste aparelho ({name}). Baixe a voz do Billy nordestina no botão ⬇ para narrar na pegada recifense.",needDownload:"⚠️ Não consegui ligar nenhuma voz neste aparelho. Confira a internet e o volume e aperte ▶ de novo; se puder, baixe a voz do Billy no botão ⬇ (~92 MB no Wi-Fi).",downloadFailed:"⚠️ O download da voz falhou (rede ou espaço). Confira a internet e toque em ⬇ para tentar de novo.",preparingVoice:"🎙️ Preparando a voz do Billy nordestina…",piperVoiceLabel:"⭐ Voz do Billy — nordestina/recifense (Piper, baixável)"},
+    helpClose:"Fechar",newUrgent:"Notícia urgente chegou",minPanel:"Recolher painel para ver o globo",expandPanel:"Expandir painel",reading:"🔊 Lendo",pausedVoice:"⏸️ Voz pausada — aperte ▶ Continuar",stoppedVoice:"⏹️ Leitura parada",voiceBlocked:"⚠️ A voz não saiu agora. Confira a internet e o volume e aperte ▶ de novo — a leitura usa a voz do aparelho ou a reserva online automaticamente.",noPtVoice:"⚠️ Não achei voz em português neste aparelho — vou ler com a voz padrão disponível.",pressPlay:"Aperte ▶ Ler jornal completo para eu ler cada notícia inteira.",autoOn:"🎙️ Narração automática ligada: vou ler ao abrir cada país.",autoOff:"Narração automática desligada.",noHeadlinesYet:"Ainda não há manchetes para ler — aguarde carregar.",playBig:"▶ Ler jornal completo",playContinue:"▶ Continuar",playPause:"⏸ Pausar",testVoice:"🗣️ Testar voz",testPhrase:"Oxente! Eu sou o Billy, com a voz nordestina daqui de Recife. Bora ler o jornal completo, notícia por notícia, inteira, visse?",onlineVoice:"⚠️ Reserva online (voz do Google, robótica)",translating:"🌐 Traduzindo as manchetes para português…",translatedOk:"✅ Manchetes traduzidas para português.",translateFailed:"⚠️ Não consegui traduzir agora (rede ou cota). Vou ler mesmo assim com voz em português.",translatedBadge:"Traduzido",listenThis:"▶ Ouvir",readingIntro:"Beleza, bora pras manchetes em português, visse?",translatingIntro:"Segura aí um pouquinho, visse? Vou traduzir e já leio pra você em português.",voiceOnlineInfo:"⚠️ Sem voz pt-BR neste aparelho: vou usar a reserva do Google (robótica). No Microsoft Edge tem voz humana.",newHeadlinesCalm:"📰 Chegaram manchetes novas no globo. A lista ficou parada para você ler com calma — toque em Mundo ou País para atualizar.",foreignWarn:"⚠️ Algumas manchetes não traduziram; lendo com voz em português mesmo assim.",originalTitle:"Título original",filtersLabel:"🔎 Buscar e filtrar",hideFilters:"Esconder filtros",showFilters:"Mostrar filtros",voiceOpts:"🎚️ Voz",naturalVoice:"⭐ voz natural/neural",googleVoice:"voz do Google",deviceVoice:"voz do aparelho",voiceChosen:"🗣️ Voz escolhida: ",noNaturalTip:"Voz do Billy embutida é a padrão do programa; esta é só a reserva do aparelho ({name}).",roboticWarn:"⚠️ A voz do Billy falhou neste aparelho agora; usando a reserva online só para a leitura não ficar muda.",downloadVoice:"🎙️ Voz do Billy ativa",voiceDownloading:"🎙️ Preparando a voz do Billy…",voiceReadyBtn:"✅ Voz do Billy ativa",voiceStoredBtn:"✅ Voz do Billy ativa",voiceReadyNote:"✅ Voz do Billy nordestina/recifense pronta neste aparelho — base masculina Piper Faber com ritmo, tom e pegada recifense ajustados. É ela que narra o jornal completo, sem voz do Google.",voiceStoredNote:"✅ Voz do Billy nordestina/recifense ativa — aperte ▶ Ler jornal completo que eu narro com ela, visse?",voiceDownloadNote:"🎙️ Voz do Billy nordestina/recifense ativa desde a abertura, embutida no programa — sem baixar nada e sem voz do Google. Ela se prepara sozinha em segundo plano; a reserva só entra se ela falhar neste aparelho.",reserveWarn:"🗣️ A voz do Billy falhou neste aparelho agora; lendo com a reserva ({name}) só desta vez.",needDownload:"⚠️ Não consegui ligar a voz neste aparelho agora. Confira o volume e aperte ▶ de novo.",downloadFailed:"⚠️ A voz do Billy não preparou agora (rede ou aparelho). A reserva lê enquanto isso; toque em 🎙️ Voz do Billy ativa para tentar de novo.",preparingVoice:"🎙️ Preparando a voz do Billy nordestina…",piperVoiceLabel:"⭐ Voz do Billy — nordestina/recifense (embutida, padrão)"},
   en:{loadingGlobe:"Loading the globe…",pauseRotation:"Pause rotation",resumeRotation:"Resume rotation",
     resetView:"Reset view",globeOnly:"Globe only (hide panel)",showPanel:"Show panel",
     lightTheme:"Light theme",darkTheme:"Dark theme",soundFx:"Sound effects",help:"Help and instructions",
@@ -1655,7 +1670,7 @@ const I18N = {
     now:"just now",minAgo:"{n} min ago",hourAgo:"{n} h ago",hoursAgo:"{n} hours ago",dayAgo:"{n} day ago",daysAgo:"{n} days ago",
     headlinesOf:"Headlines from",from:"Source",voiceAuto:"⭐ Automatic — most human voice here",
     selectedCountry:"Selected country",globeReady:"Globe ready — click a country",
-    helpClose:"Close",newUrgent:"Breaking news arrived",minPanel:"Collapse panel to see the globe",expandPanel:"Expand panel",reading:"🔊 Reading",pausedVoice:"⏸️ Voice paused — press ▶ Continue",stoppedVoice:"⏹️ Reading stopped",voiceBlocked:"⚠️ Speech did not play. Check internet and volume, tap 🗣️ Test voice, then press ▶ Listen again.",noPtVoice:"⚠️ No Portuguese voice found on this device — using the default voice.",pressPlay:"Press ▶ Listen to hear the headlines.",autoOn:"🎙️ Auto narration on: I will read when you open each country.",autoOff:"Auto narration off.",noHeadlinesYet:"No headlines to read yet — wait for loading.",playBig:"▶ Read full newspaper",playContinue:"▶ Continue",playPause:"⏸ Pause",testVoice:"🗣️ Test voice",testPhrase:"Hello! The World News voice is working. Press ▶ Listen to hear the headlines.",onlineVoice:"⚠️ Online backup (Google voice, robotic)",translating:"🌐 Translating headlines…",translatedOk:"✅ Headlines translated.",translateFailed:"⚠️ Could not translate right now (network or quota). I will read them anyway.",translatedBadge:"Translated",listenThis:"▶ Listen to this story",readingIntro:"Reading the headlines.",translatingIntro:"Translating and reading the headlines. One moment.",voiceOnlineInfo:"🗣️ No installed voice found on this device — using the online voice.",newHeadlinesCalm:"📰 New headlines arrived. The list stayed still so you can read calmly.",foreignWarn:"⚠️ Some headlines were not translated; reading them anyway.",originalTitle:"Original title",filtersLabel:"🔎 Search and filter",hideFilters:"Hide filters",showFilters:"Show filters",voiceOpts:"🎚️ Voice",naturalVoice:"⭐ natural/neural voice",googleVoice:"Google voice",deviceVoice:"device voice",voiceChosen:"🗣️ Chosen voice: ",noNaturalTip:"No natural/neural voice found on this device, so I will use the best voice here: {name}. For a truly human voice (Francisca or Antonio Natural), open this page in Microsoft Edge or install a pt-BR voice on the device.",roboticWarn:"⚠️ You chose the Google backup voice (robotic). Download the Piper human voice with the ⬇ button.",downloadVoice:"⬇ Download human voice (~92 MB)",voiceDownloading:"⬇ Downloading human voice…",voiceReadyBtn:"✅ Human voice ready",voiceStoredBtn:"✅ Human voice downloaded",voiceReadyNote:"✅ Faber pt-BR human voice ready on this device.",voiceStoredNote:"✅ Faber pt-BR human voice already downloaded — press ▶ Listen.",voiceDownloadNote:"⬇ Download the Faber pt-BR human voice (~92 MB once, Wi-Fi recommended). Until then, device voice is only a warned backup: {name}.",reserveWarn:"⚠️ Device backup voice in use ({name}). Download the human voice with the ⬇ button.",needDownload:"⬇ Download the human voice first (⬇ button, ~92 MB on Wi-Fi).",downloadFailed:"⚠️ Voice download failed. Check your connection and tap ⬇ to retry.",preparingVoice:"🎙️ Preparing the human voice…",piperVoiceLabel:"⭐ Faber pt-BR human voice (Piper, downloadable)"},
+    helpClose:"Close",newUrgent:"Breaking news arrived",minPanel:"Collapse panel to see the globe",expandPanel:"Expand panel",reading:"🔊 Reading",pausedVoice:"⏸️ Voice paused — press ▶ Continue",stoppedVoice:"⏹️ Reading stopped",voiceBlocked:"⚠️ Speech did not play. Check internet and volume, tap 🗣️ Test voice, then press ▶ Listen again.",noPtVoice:"⚠️ No Portuguese voice found on this device — using the default voice.",pressPlay:"Press ▶ Listen to hear the headlines.",autoOn:"🎙️ Auto narration on: I will read when you open each country.",autoOff:"Auto narration off.",noHeadlinesYet:"No headlines to read yet — wait for loading.",playBig:"▶ Read full newspaper",playContinue:"▶ Continue",playPause:"⏸ Pause",testVoice:"🗣️ Test voice",testPhrase:"Hello! The World News voice is working. Press ▶ Listen to hear the headlines.",onlineVoice:"⚠️ Online backup (Google voice, robotic)",translating:"🌐 Translating headlines…",translatedOk:"✅ Headlines translated.",translateFailed:"⚠️ Could not translate right now (network or quota). I will read them anyway.",translatedBadge:"Translated",listenThis:"▶ Listen to this story",readingIntro:"Reading the headlines.",translatingIntro:"Translating and reading the headlines. One moment.",voiceOnlineInfo:"🗣️ No installed voice found on this device — using the online voice.",newHeadlinesCalm:"📰 New headlines arrived. The list stayed still so you can read calmly.",foreignWarn:"⚠️ Some headlines were not translated; reading them anyway.",originalTitle:"Original title",filtersLabel:"🔎 Search and filter",hideFilters:"Hide filters",showFilters:"Show filters",voiceOpts:"🎚️ Voice",naturalVoice:"⭐ natural/neural voice",googleVoice:"Google voice",deviceVoice:"device voice",voiceChosen:"🗣️ Chosen voice: ",noNaturalTip:"No natural/neural voice found on this device, so I will use the best voice here: {name}. For a truly human voice (Francisca or Antonio Natural), open this page in Microsoft Edge or install a pt-BR voice on the device.",roboticWarn:"⚠️ You chose the Google backup voice (robotic). Download the Piper human voice with the ⬇ button.",downloadVoice:"🎙️ Billy voice active",voiceDownloading:"🎙️ Preparing Billy voice…",voiceReadyBtn:"✅ Human voice ready",voiceStoredBtn:"✅ Billy voice active",voiceReadyNote:"✅ Faber pt-BR human voice ready on this device.",voiceStoredNote:"✅ Faber pt-BR human voice already downloaded — press ▶ Listen.",voiceDownloadNote:"🎙️ Billy voice built into the program and active from opening — no download, no Google voice. Backup only if it fails on this device.",reserveWarn:"⚠️ Device backup voice in use ({name}). Download the human voice with the ⬇ button.",needDownload:"⚠️ Could not start the voice on this device now. Check volume and press ▶ again.",downloadFailed:"⚠️ Voice download failed. Check your connection and tap ⬇ to retry.",preparingVoice:"🎙️ Preparing the human voice…",piperVoiceLabel:"⭐ Billy voice — northeastern/recifense (built in, default)"},
   es:{loadingGlobe:"Cargando el globo…",pauseRotation:"Pausar rotación",resumeRotation:"Reanudar rotación",
     resetView:"Restablecer vista",globeOnly:"Solo globo (ocultar panel)",showPanel:"Mostrar panel",
     lightTheme:"Tema claro",darkTheme:"Tema oscuro",soundFx:"Efectos de sonido",help:"Ayuda e instrucciones",
@@ -1676,7 +1691,7 @@ const I18N = {
     now:"ahora mismo",minAgo:"hace {n} min",hourAgo:"hace {n} h",hoursAgo:"hace {n} horas",dayAgo:"hace {n} día",daysAgo:"hace {n} días",
     headlinesOf:"Titulares de",from:"Fuente",voiceAuto:"⭐ Automática — voz más humana de aquí",
     selectedCountry:"País seleccionado",globeReady:"Globo listo — toca un país",
-    helpClose:"Cerrar",newUrgent:"Llegó una noticia urgente",minPanel:"Minimizar panel para ver el globo",expandPanel:"Expandir panel",reading:"🔊 Leyendo",pausedVoice:"⏸️ Voz pausada — pulsa ▶ Continuar",stoppedVoice:"⏹️ Lectura detenida",voiceBlocked:"⚠️ La voz no salió. Revisa internet y volumen, toca 🗣️ Probar voz y pulsa ▶ Escuchar otra vez.",noPtVoice:"⚠️ No encontré voz en portugués en este aparato — usaré la voz predeterminada.",pressPlay:"Pulsa ▶ Escuchar para oír los titulares.",autoOn:"🎙️ Narración automática activada.",autoOff:"Narración automática desactivada.",noHeadlinesYet:"Aún no hay titulares para leer.",playBig:"▶ Leer diario completo",playContinue:"▶ Continuar",playPause:"⏸ Pausar",testVoice:"🗣️ Probar voz",testPhrase:"¡Hola! La voz de Mundo en Noticias funciona. Pulsa ▶ Escuchar para oír los titulares.",onlineVoice:"⚠️ Reserva en línea (voz de Google, robótica)",translating:"🌐 Traduciendo los titulares…",translatedOk:"✅ Titulares traducidos.",translateFailed:"⚠️ No pude traducir ahora (red o cuota). Los leeré de todos modos.",translatedBadge:"Traducido",listenThis:"▶ Escuchar esta noticia",readingIntro:"Leyendo los titulares.",translatingIntro:"Traduciendo y leyendo los titulares. Un momento.",voiceOnlineInfo:"🗣️ No hay voz instalada en este aparato — usaré la voz en línea.",newHeadlinesCalm:"📰 Llegaron titulares nuevos. La lista quedó quieta para leer con calma.",foreignWarn:"⚠️ Algunos titulares no se tradujeron; los leeré de todos modos.",originalTitle:"Título original",filtersLabel:"🔎 Buscar y filtrar",hideFilters:"Ocultar filtros",showFilters:"Mostrar filtros",voiceOpts:"🎚️ Voz",naturalVoice:"⭐ voz natural/neural",googleVoice:"voz de Google",deviceVoice:"voz del aparato",voiceChosen:"🗣️ Voz elegida: ",noNaturalTip:"En este aparato no encontré voz natural/neural, así que usaré la mejor voz de aquí: {name}. Para una voz bien humana (Francisca o Antonio Natural), abre esta página en Microsoft Edge o instala una voz pt-BR.",roboticWarn:"⚠️ Elegiste la reserva de Google (robótica). Descarga la voz humana Piper con el botón ⬇.",downloadVoice:"⬇ Descargar voz humana (~92 MB)",voiceDownloading:"⬇ Descargando voz humana…",voiceReadyBtn:"✅ Voz humana lista",voiceStoredBtn:"✅ Voz humana descargada",voiceReadyNote:"✅ Voz humana Faber pt-BR lista en este aparato.",voiceStoredNote:"✅ Voz humana Faber pt-BR ya descargada — pulsa ▶ Escuchar.",voiceDownloadNote:"⬇ Descarga la voz humana Faber pt-BR (~92 MB una vez, mejor con Wi-Fi). Mientras tanto, la voz del aparato es solo reserva avisada: {name}.",reserveWarn:"⚠️ Reserva del aparato en uso ({name}). Descarga la voz humana con el botón ⬇.",needDownload:"⬇ Descarga primero la voz humana (botón ⬇, ~92 MB con Wi-Fi).",downloadFailed:"⚠️ La descarga de la voz falló. Revisa la conexión y toca ⬇ para reintentar.",preparingVoice:"🎙️ Preparando la voz humana…",piperVoiceLabel:"⭐ Voz humana Faber pt-BR (Piper, descargable)"}
+    helpClose:"Cerrar",newUrgent:"Llegó una noticia urgente",minPanel:"Minimizar panel para ver el globo",expandPanel:"Expandir panel",reading:"🔊 Leyendo",pausedVoice:"⏸️ Voz pausada — pulsa ▶ Continuar",stoppedVoice:"⏹️ Lectura detenida",voiceBlocked:"⚠️ La voz no salió. Revisa internet y volumen, toca 🗣️ Probar voz y pulsa ▶ Escuchar otra vez.",noPtVoice:"⚠️ No encontré voz en portugués en este aparato — usaré la voz predeterminada.",pressPlay:"Pulsa ▶ Escuchar para oír los titulares.",autoOn:"🎙️ Narración automática activada.",autoOff:"Narración automática desactivada.",noHeadlinesYet:"Aún no hay titulares para leer.",playBig:"▶ Leer diario completo",playContinue:"▶ Continuar",playPause:"⏸ Pausar",testVoice:"🗣️ Probar voz",testPhrase:"¡Hola! La voz de Mundo en Noticias funciona. Pulsa ▶ Escuchar para oír los titulares.",onlineVoice:"⚠️ Reserva en línea (voz de Google, robótica)",translating:"🌐 Traduciendo los titulares…",translatedOk:"✅ Titulares traducidos.",translateFailed:"⚠️ No pude traducir ahora (red o cuota). Los leeré de todos modos.",translatedBadge:"Traducido",listenThis:"▶ Escuchar esta noticia",readingIntro:"Leyendo los titulares.",translatingIntro:"Traduciendo y leyendo los titulares. Un momento.",voiceOnlineInfo:"🗣️ No hay voz instalada en este aparato — usaré la voz en línea.",newHeadlinesCalm:"📰 Llegaron titulares nuevos. La lista quedó quieta para leer con calma.",foreignWarn:"⚠️ Algunos titulares no se tradujeron; los leeré de todos modos.",originalTitle:"Título original",filtersLabel:"🔎 Buscar y filtrar",hideFilters:"Ocultar filtros",showFilters:"Mostrar filtros",voiceOpts:"🎚️ Voz",naturalVoice:"⭐ voz natural/neural",googleVoice:"voz de Google",deviceVoice:"voz del aparato",voiceChosen:"🗣️ Voz elegida: ",noNaturalTip:"En este aparato no encontré voz natural/neural, así que usaré la mejor voz de aquí: {name}. Para una voz bien humana (Francisca o Antonio Natural), abre esta página en Microsoft Edge o instala una voz pt-BR.",roboticWarn:"⚠️ Elegiste la reserva de Google (robótica). Descarga la voz humana Piper con el botón ⬇.",downloadVoice:"🎙️ Voz de Billy activa",voiceDownloading:"🎙️ Preparando la voz de Billy…",voiceReadyBtn:"✅ Voz humana lista",voiceStoredBtn:"✅ Voz de Billy activa",voiceReadyNote:"✅ Voz humana Faber pt-BR lista en este aparato.",voiceStoredNote:"✅ Voz humana Faber pt-BR ya descargada — pulsa ▶ Escuchar.",voiceDownloadNote:"🎙️ Voz de Billy integrada al programa y activa desde la apertura — sin descargar y sin voz de Google. Reserva solo si falla en este aparato.",reserveWarn:"⚠️ Reserva del aparato en uso ({name}). Descarga la voz humana con el botón ⬇.",needDownload:"⚠️ No pude iniciar la voz en este aparato ahora. Revisa el volumen y pulsa ▶ otra vez.",downloadFailed:"⚠️ La descarga de la voz falló. Revisa la conexión y toca ⬇ para reintentar.",preparingVoice:"🎙️ Preparando la voz humana…",piperVoiceLabel:"⭐ Voz de Billy — nordestina/recifense (integrada, predeterminada)"}
 };
 const CATEGORIES = ["all","politics","economy","sports","tech","culture","world"];
 
@@ -2124,20 +2139,22 @@ const translator = (() => {
 
 /* =====================================================================
    6) voice — VOZ DO BILLY, nordestina/recifense: base masculina neural
-   Piper Faber pt-BR (baixada uma vez, ~92 MB com o motor WASM, guardada
-   no aparelho; roda no navegador, sem chave) com ritmo mais ligeiro,
+   Piper Faber pt-BR embutida/servida junto com o programa (assets/voz),
+   ativa por padrão desde a abertura e preparada sozinha em segundo plano
+   (roda no navegador, sem chave e sem etapa de baixar) com ritmo ligeiro,
    tom mais vivo, expressividade e pegada recifense nos anúncios.
    Ainda não existe voz Piper recifense pronta — este é o ajuste viável
    no arquivo único, identificado na tela sem fingir clonagem.
-   Antes do download, prefere voz MASCULINA pt-BR do aparelho, só como
-   reserva AVISADA. A voz robótica do Google nunca é padrão.
+   Reserva (aparelho/Google) só se a voz embutida falhar neste aparelho,
+   sempre avisada. A voz robótica do Google nunca é padrão.
    ===================================================================== */
 const voice = (() => {
   const nativeSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const audioSupported = "Audio" in window;
   /* narra com a voz humana baixada (Piper) ou, como reserva avisada, a do aparelho */
   const supported = nativeSupported || audioSupported;
-  let queue = [], index = -1, speaking = false, pausedByUser = false, chosenVoice = null;
+  let queue = [], index = -1, speaking = false, pausedByUser = false;
+  let chosenVoice = "piper"; /* voz do Billy é o padrão desde a abertura */
   let rate = 0.95, volume = 1, gen = 0, currentUtter = null, statusHandler = null;
   let warnedRoboticGen = -1, warnedReserveGen = -1;
   let watchdog = null, keepAlive = null, chunkTimer = null, forceAudio = false, audioEl = null;
@@ -2168,13 +2185,19 @@ const voice = (() => {
     voices(); /* acorda a lista de vozes do aparelho */
   }
 
-  /* ---- voz do Billy baixável: base Piper Faber masculina + pegada nordestina ----
-     Modelo ~63 MB (Hugging Face rhasspy/piper-voices) + motor WASM (ONNX Runtime
-     + fonemizador espeak-ng) ~29 MB. Baixa 1 vez com progresso, fica guardada no
-     aparelho (OPFS) e roda 100% no navegador — nenhum texto sai daqui. */
+  /* ---- voz do Billy embutida: base Piper Faber masculina + pegada nordestina ----
+     Modelo servido junto com o programa (assets/voz, ~60 MB) + motor WASM
+     (ONNX Runtime + fonemizador espeak-ng) carregado automaticamente.
+     Prepara sozinha ao abrir, fica guardada no aparelho (OPFS) e roda 100%
+     no navegador — nenhum texto sai daqui e ninguém precisa baixar nada. */
   const PIPER = {
+    /* voz embutida/servida junto com o programa (assets/voz): na TV e no
+       aplicativo ela já vem dentro, sem etapa de baixar nem sair do sistema.
+       A cópia remota é só reserva automática se o arquivo local não vier. */
     model: "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx",
-    config: "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json",
+    config: "data:application/json;base64,ewogICJhdWRpbyI6IHsKICAgICJzYW1wbGVfcmF0ZSI6IDIyMDUwLAogICAgInF1YWxpdHkiOiAibWVkaXVtIgogIH0sCiAgImVzcGVhayI6IHsKICAgICJ2b2ljZSI6ICJwdC1iciIKICB9LAogICJwaG9uZW1lX3R5cGUiOiAiZXNwZWFrIiwKICAibnVtX3N5bWJvbHMiOiAyNTYsCiAgIm51bV9zcGVha2VycyI6IDEsCiAgImluZmVyZW5jZSI6IHsKICAgICJub2lzZV9zY2FsZSI6IDAuNSwKICAgICJsZW5ndGhfc2NhbGUiOiAxLjAsCiAgICAibm9pc2VfdyI6IDAuMzMzCiAgfSwKICAicGhvbmVtZV9pZF9tYXAiOiB7CiAgICAiXyI6IFsKICAgICAgMAogICAgXSwKICAgICJeIjogWwogICAgICAxCiAgICBdLAogICAgIiQiOiBbCiAgICAgIDIKICAgIF0sCiAgICAiICI6IFsKICAgICAgMwogICAgXSwKICAgICIhIjogWwogICAgICA0CiAgICBdLAogICAgIiciOiBbCiAgICAgIDUKICAgIF0sCiAgICAiKCI6IFsKICAgICAgNgogICAgXSwKICAgICIpIjogWwogICAgICA3CiAgICBdLAogICAgIiwiOiBbCiAgICAgIDgKICAgIF0sCiAgICAiLSI6IFsKICAgICAgOQogICAgXSwKICAgICIuIjogWwogICAgICAxMAogICAgXSwKICAgICI6IjogWwogICAgICAxMQogICAgXSwKICAgICI7IjogWwogICAgICAxMgogICAgXSwKICAgICI/IjogWwogICAgICAxMwogICAgXSwKICAgICJhIjogWwogICAgICAxNAogICAgXSwKICAgICJiIjogWwogICAgICAxNQogICAgXSwKICAgICJjIjogWwogICAgICAxNgogICAgXSwKICAgICJkIjogWwogICAgICAxNwogICAgXSwKICAgICJlIjogWwogICAgICAxOAogICAgXSwKICAgICJmIjogWwogICAgICAxOQogICAgXSwKICAgICJoIjogWwogICAgICAyMAogICAgXSwKICAgICJpIjogWwogICAgICAyMQogICAgXSwKICAgICJqIjogWwogICAgICAyMgogICAgXSwKICAgICJrIjogWwogICAgICAyMwogICAgXSwKICAgICJsIjogWwogICAgICAyNAogICAgXSwKICAgICJtIjogWwogICAgICAyNQogICAgXSwKICAgICJuIjogWwogICAgICAyNgogICAgXSwKICAgICJvIjogWwogICAgICAyNwogICAgXSwKICAgICJwIjogWwogICAgICAyOAogICAgXSwKICAgICJxIjogWwogICAgICAyOQogICAgXSwKICAgICJyIjogWwogICAgICAzMAogICAgXSwKICAgICJzIjogWwogICAgICAzMQogICAgXSwKICAgICJ0IjogWwogICAgICAzMgogICAgXSwKICAgICJ1IjogWwogICAgICAzMwogICAgXSwKICAgICJ2IjogWwogICAgICAzNAogICAgXSwKICAgICJ3IjogWwogICAgICAzNQogICAgXSwKICAgICJ4IjogWwogICAgICAzNgogICAgXSwKICAgICJ5IjogWwogICAgICAzNwogICAgXSwKICAgICJ6IjogWwogICAgICAzOAogICAgXSwKICAgICLDpiI6IFsKICAgICAgMzkKICAgIF0sCiAgICAiw6ciOiBbCiAgICAgIDQwCiAgICBdLAogICAgIsOwIjogWwogICAgICA0MQogICAgXSwKICAgICLDuCI6IFsKICAgICAgNDIKICAgIF0sCiAgICAixKciOiBbCiAgICAgIDQzCiAgICBdLAogICAgIsWLIjogWwogICAgICA0NAogICAgXSwKICAgICLFkyI6IFsKICAgICAgNDUKICAgIF0sCiAgICAix4AiOiBbCiAgICAgIDQ2CiAgICBdLAogICAgIseBIjogWwogICAgICA0NwogICAgXSwKICAgICLHgiI6IFsKICAgICAgNDgKICAgIF0sCiAgICAix4MiOiBbCiAgICAgIDQ5CiAgICBdLAogICAgIsmQIjogWwogICAgICA1MAogICAgXSwKICAgICLJkSI6IFsKICAgICAgNTEKICAgIF0sCiAgICAiyZIiOiBbCiAgICAgIDUyCiAgICBdLAogICAgIsmTIjogWwogICAgICA1MwogICAgXSwKICAgICLJlCI6IFsKICAgICAgNTQKICAgIF0sCiAgICAiyZUiOiBbCiAgICAgIDU1CiAgICBdLAogICAgIsmWIjogWwogICAgICA1NgogICAgXSwKICAgICLJlyI6IFsKICAgICAgNTcKICAgIF0sCiAgICAiyZgiOiBbCiAgICAgIDU4CiAgICBdLAogICAgIsmZIjogWwogICAgICA1OQogICAgXSwKICAgICLJmiI6IFsKICAgICAgNjAKICAgIF0sCiAgICAiyZsiOiBbCiAgICAgIDYxCiAgICBdLAogICAgIsmcIjogWwogICAgICA2MgogICAgXSwKICAgICLJniI6IFsKICAgICAgNjMKICAgIF0sCiAgICAiyZ8iOiBbCiAgICAgIDY0CiAgICBdLAogICAgIsmgIjogWwogICAgICA2NQogICAgXSwKICAgICLJoSI6IFsKICAgICAgNjYKICAgIF0sCiAgICAiyaIiOiBbCiAgICAgIDY3CiAgICBdLAogICAgIsmjIjogWwogICAgICA2OAogICAgXSwKICAgICLJpCI6IFsKICAgICAgNjkKICAgIF0sCiAgICAiyaUiOiBbCiAgICAgIDcwCiAgICBdLAogICAgIsmmIjogWwogICAgICA3MQogICAgXSwKICAgICLJpyI6IFsKICAgICAgNzIKICAgIF0sCiAgICAiyagiOiBbCiAgICAgIDczCiAgICBdLAogICAgIsmqIjogWwogICAgICA3NAogICAgXSwKICAgICLJqyI6IFsKICAgICAgNzUKICAgIF0sCiAgICAiyawiOiBbCiAgICAgIDc2CiAgICBdLAogICAgIsmtIjogWwogICAgICA3NwogICAgXSwKICAgICLJriI6IFsKICAgICAgNzgKICAgIF0sCiAgICAiya8iOiBbCiAgICAgIDc5CiAgICBdLAogICAgIsmwIjogWwogICAgICA4MAogICAgXSwKICAgICLJsSI6IFsKICAgICAgODEKICAgIF0sCiAgICAiybIiOiBbCiAgICAgIDgyCiAgICBdLAogICAgIsmzIjogWwogICAgICA4MwogICAgXSwKICAgICLJtCI6IFsKICAgICAgODQKICAgIF0sCiAgICAiybUiOiBbCiAgICAgIDg1CiAgICBdLAogICAgIsm2IjogWwogICAgICA4NgogICAgXSwKICAgICLJuCI6IFsKICAgICAgODcKICAgIF0sCiAgICAiybkiOiBbCiAgICAgIDg4CiAgICBdLAogICAgIsm6IjogWwogICAgICA4OQogICAgXSwKICAgICLJuyI6IFsKICAgICAgOTAKICAgIF0sCiAgICAiyb0iOiBbCiAgICAgIDkxCiAgICBdLAogICAgIsm+IjogWwogICAgICA5MgogICAgXSwKICAgICLKgCI6IFsKICAgICAgOTMKICAgIF0sCiAgICAiyoEiOiBbCiAgICAgIDk0CiAgICBdLAogICAgIsqCIjogWwogICAgICA5NQogICAgXSwKICAgICLKgyI6IFsKICAgICAgOTYKICAgIF0sCiAgICAiyoQiOiBbCiAgICAgIDk3CiAgICBdLAogICAgIsqIIjogWwogICAgICA5OAogICAgXSwKICAgICLKiSI6IFsKICAgICAgOTkKICAgIF0sCiAgICAiyooiOiBbCiAgICAgIDEwMAogICAgXSwKICAgICLKiyI6IFsKICAgICAgMTAxCiAgICBdLAogICAgIsqMIjogWwogICAgICAxMDIKICAgIF0sCiAgICAiyo0iOiBbCiAgICAgIDEwMwogICAgXSwKICAgICLKjiI6IFsKICAgICAgMTA0CiAgICBdLAogICAgIsqPIjogWwogICAgICAxMDUKICAgIF0sCiAgICAiypAiOiBbCiAgICAgIDEwNgogICAgXSwKICAgICLKkSI6IFsKICAgICAgMTA3CiAgICBdLAogICAgIsqSIjogWwogICAgICAxMDgKICAgIF0sCiAgICAiypQiOiBbCiAgICAgIDEwOQogICAgXSwKICAgICLKlSI6IFsKICAgICAgMTEwCiAgICBdLAogICAgIsqYIjogWwogICAgICAxMTEKICAgIF0sCiAgICAiypkiOiBbCiAgICAgIDExMgogICAgXSwKICAgICLKmyI6IFsKICAgICAgMTEzCiAgICBdLAogICAgIsqcIjogWwogICAgICAxMTQKICAgIF0sCiAgICAiyp0iOiBbCiAgICAgIDExNQogICAgXSwKICAgICLKnyI6IFsKICAgICAgMTE2CiAgICBdLAogICAgIsqhIjogWwogICAgICAxMTcKICAgIF0sCiAgICAiyqIiOiBbCiAgICAgIDExOAogICAgXSwKICAgICLKsiI6IFsKICAgICAgMTE5CiAgICBdLAogICAgIsuIIjogWwogICAgICAxMjAKICAgIF0sCiAgICAiy4wiOiBbCiAgICAgIDEyMQogICAgXSwKICAgICLLkCI6IFsKICAgICAgMTIyCiAgICBdLAogICAgIsuRIjogWwogICAgICAxMjMKICAgIF0sCiAgICAiy54iOiBbCiAgICAgIDEyNAogICAgXSwKICAgICLOsiI6IFsKICAgICAgMTI1CiAgICBdLAogICAgIs64IjogWwogICAgICAxMjYKICAgIF0sCiAgICAiz4ciOiBbCiAgICAgIDEyNwogICAgXSwKICAgICLhtbsiOiBbCiAgICAgIDEyOAogICAgXSwKICAgICLisbEiOiBbCiAgICAgIDEyOQogICAgXSwKICAgICIwIjogWwogICAgICAxMzAKICAgIF0sCiAgICAiMSI6IFsKICAgICAgMTMxCiAgICBdLAogICAgIjIiOiBbCiAgICAgIDEzMgogICAgXSwKICAgICIzIjogWwogICAgICAxMzMKICAgIF0sCiAgICAiNCI6IFsKICAgICAgMTM0CiAgICBdLAogICAgIjUiOiBbCiAgICAgIDEzNQogICAgXSwKICAgICI2IjogWwogICAgICAxMzYKICAgIF0sCiAgICAiNyI6IFsKICAgICAgMTM3CiAgICBdLAogICAgIjgiOiBbCiAgICAgIDEzOAogICAgXSwKICAgICI5IjogWwogICAgICAxMzkKICAgIF0sCiAgICAizKciOiBbCiAgICAgIDE0MAogICAgXSwKICAgICLMgyI6IFsKICAgICAgMTQxCiAgICBdLAogICAgIsyqIjogWwogICAgICAxNDIKICAgIF0sCiAgICAizK8iOiBbCiAgICAgIDE0MwogICAgXSwKICAgICLMqSI6IFsKICAgICAgMTQ0CiAgICBdLAogICAgIsqwIjogWwogICAgICAxNDUKICAgIF0sCiAgICAiy6QiOiBbCiAgICAgIDE0NgogICAgXSwKICAgICLOtSI6IFsKICAgICAgMTQ3CiAgICBdLAogICAgIuKGkyI6IFsKICAgICAgMTQ4CiAgICBdLAogICAgIiMiOiBbCiAgICAgIDE0OQogICAgXSwKICAgICJcIiI6IFsKICAgICAgMTUwCiAgICBdLAogICAgIuKGkSI6IFsKICAgICAgMTUxCiAgICBdLAogICAgIsy6IjogWwogICAgICAxNTIKICAgIF0sCiAgICAizLsiOiBbCiAgICAgIDE1MwogICAgXSwKICAgICJnIjogWwogICAgICAxNTQKICAgIF0sCiAgICAiyqYiOiBbCiAgICAgIDE1NQogICAgXSwKICAgICJYIjogWwogICAgICAxNTYKICAgIF0sCiAgICAizJ0iOiBbCiAgICAgIDE1NwogICAgXSwKICAgICLMiiI6IFsKICAgICAgMTU4CiAgICBdLAogICAgIsmdIjogWwogICAgICAxNTkKICAgIF0sCiAgICAiyrciOiBbCiAgICAgIDE2MAogICAgXSwKICAgICJhyaoiOiBbCiAgICAgIDE2MQogICAgXSwKICAgICJhyooiOiBbCiAgICAgIDE2MgogICAgXSwKICAgICLJlMmqIjogWwogICAgICAxNjMKICAgIF0sCiAgICAiZcmqIjogWwogICAgICAxNjQKICAgIF0sCiAgICAib8qKIjogWwogICAgICAxNjUKICAgIF0KICB9LAogICJzcGVha2VyX2lkX21hcCI6IHt9LAogICJob3BfbGVuZ3RoIjogMjU2LAogICJkZWZhdWx0X3NwZWFrZXJfaWQiOiAwLAogICJwaXBlcl92ZXJzaW9uIjogIjEuNS4wIiwKICAidm93ZWxfY2x1c3RlcnMiOiBbCiAgICBbCiAgICAgICJhIiwKICAgICAgIsmqIgogICAgXSwKICAgIFsKICAgICAgImEiLAogICAgICAiyooiCiAgICBdLAogICAgWwogICAgICAiZSIsCiAgICAgICLJqiIKICAgIF0sCiAgICBbCiAgICAgICJvIiwKICAgICAgIsqKIgogICAgXSwKICAgIFsKICAgICAgIsmUIiwKICAgICAgIsmqIgogICAgXQogIF0sCiAgImxhbmd1YWdlIjogewogICAgImNvZGUiOiAicHRfQlIiLAogICAgImZhbWlseSI6ICJwdCIsCiAgICAicmVnaW9uIjogIkJSIiwKICAgICJuYW1lX25hdGl2ZSI6ICJQb3J0dWd1w6pzIiwKICAgICJuYW1lX2VuZ2xpc2giOiAiUG9ydHVndWVzZSIsCiAgICAiY291bnRyeV9lbmdsaXNoIjogIkJyYXppbCIKICB9LAogICJkYXRhc2V0IjogImZhYmVyIiwKICAicGhvbmVtZV9jb3VudHMiOiB7CiAgICAiICI6IDEwODY5LAogICAgIiEiOiAxMDksCiAgICAiLCI6IDYzMiwKICAgICIuIjogODAwLAogICAgIjoiOiA4LAogICAgIjsiOiAxMSwKICAgICI/IjogMjQ0LAogICAgImEiOiAzODA2LAogICAgImIiOiA0NzcsCiAgICAiZCI6IDI0NTUsCiAgICAiZSI6IDM5MzUsCiAgICAiZiI6IDY3NCwKICAgICJoIjogMiwKICAgICJpIjogMjk3OSwKICAgICJqIjogNDg0LAogICAgImsiOiAyMTM1LAogICAgImwiOiA5MzksCiAgICAibSI6IDIxMzEsCiAgICAibiI6IDI4MDcsCiAgICAibyI6IDIyMDcsCiAgICAicCI6IDE1OTgsCiAgICAiciI6IDMsCiAgICAicyI6IDM4NjEsCiAgICAidCI6IDI3NTQsCiAgICAidSI6IDEyMTYsCiAgICAidiI6IDk2MSwKICAgICJ3IjogNzY3LAogICAgIngiOiAzMTIsCiAgICAieiI6IDE1MjEsCiAgICAixYsiOiA0MTYsCiAgICAiyZAiOiAzMzUyLAogICAgIsmUIjogNTg3LAogICAgIsmZIjogMSwKICAgICLJmyI6IDc5MCwKICAgICLJoSI6IDQ4MiwKICAgICLJqiI6IDE5MzIsCiAgICAiybIiOiAxOTIsCiAgICAiyb4iOiAzNDI5LAogICAgIsqBIjogMiwKICAgICLKgyI6IDcyNSwKICAgICLKiiI6IDMxNTgsCiAgICAiyo4iOiA5NSwKICAgICLKkiI6IDExNDQsCiAgICAiyrIiOiA3OTEsCiAgICAiy4giOiA3Mzk0LAogICAgIsuMIjogNDMzOCwKICAgICLLkCI6IDMwLAogICAgIsyDIjogMzc0NywKICAgICJhyaoiOiAyMjEsCiAgICAiYcqKIjogMjc5LAogICAgImXJqiI6IDY1MCwKICAgICJvyooiOiAxNzEKICB9Cn0=",
+    modelRemote: "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx",
+    configRemote: "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json",
     ortScript: "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js",
     ortBase: "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/",
     phonScript: "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js",
@@ -2235,6 +2258,10 @@ const voice = (() => {
     }
     return new Blob(chunks);
   }
+  async function fetchVoiceBlob(localUrl, remoteUrl, onPct){
+    try{ return await fetchBlobProgress(localUrl, onPct); }
+    catch(e){ return await fetchBlobProgress(remoteUrl, onPct); }
+  }
   async function checkPiperStored(){
     if(piper.session){ piper.stored = true; return true; }
     if(!piper.modelBlob){
@@ -2254,23 +2281,22 @@ const voice = (() => {
       piperProgress(2, "Conferindo a voz neste aparelho…");
       await checkPiperStored();
       if(!piper.configBlob){
-        piperProgress(4, "Baixando a configuração da voz…");
-        piper.configBlob = await fetchBlobProgress(PIPER.config);
+        piperProgress(4, "Preparando a voz do Billy…");
+        piper.configBlob = await fetchVoiceBlob(PIPER.config, PIPER.configRemote);
         opfsWrite("pt_BR-faber-medium.onnx.json", piper.configBlob);
       }
       piper.config = JSON.parse(await piper.configBlob.text());
       if(!piper.modelBlob){
-        piperProgress(5, "Baixando a voz do Billy nordestina (63 MB)…");
-        piper.modelBlob = await fetchBlobProgress(PIPER.model, (pct, got, total) =>
-          piperProgress(5 + pct * 0.63,
-            "Baixando a voz humana… " + (got/1048576).toFixed(0) + " de " +
-            (total/1048576).toFixed(0) + " MB (" + Math.round(pct) + "%)"));
+        piperProgress(5, "Preparando a voz do Billy nordestina…");
+        piper.modelBlob = await fetchVoiceBlob(PIPER.model, PIPER.modelRemote,
+          (pct, got, total) => piperProgress(5 + pct * 0.63,
+            "Preparando a voz do Billy… " + Math.round(pct) + "%"));
         piperProgress(69, "Guardando a voz neste aparelho…");
         const saved = await opfsWrite("pt_BR-faber-medium.onnx", piper.modelBlob);
         piper.stored = saved;
-        if(!saved) piperProgress(69, "Voz baixada (sem espaço de cache: vale nesta sessão).");
+        if(!saved) piperProgress(69, "Voz preparada para esta sessão.");
       }
-      piperProgress(72, "Baixando o motor da voz (WASM)…");
+      piperProgress(72, "Ligando o motor da voz…");
       await Promise.all([loadScriptOnce(PIPER.ortScript, "ort"),
                          loadScriptOnce(PIPER.phonScript, "createPiperPhonemize")]);
       piperProgress(84, "Preparando a voz do Billy nordestina…");
@@ -2402,9 +2428,9 @@ const voice = (() => {
   function usePiper(item){
     if(piperBroken || item._piperFailed) return false;
     if(!String(item.lang || "pt-BR").toLowerCase().startsWith("pt")) return false;
-    if(chosenVoice === "piper") return true;
-    if(chosenVoice) return false; /* usuário escolheu outra voz */
-    return piper.state === "ready" || piper.stored;
+    /* padrão e automática = voz do Billy embutida; reserva (aparelho/Google)
+       só se ela falhar aqui ou se o usuário escolher outra voz na mão */
+    return chosenVoice === "piper" || !chosenVoice;
   }
 
   function emit(stateName, item){
@@ -2568,7 +2594,7 @@ const voice = (() => {
     speaking = false; pausedByUser = false; clearTimers(); stopAudio();
     highlight(null); emit("blocked", item);
   }
-  /* ---- motor humano baixado: Piper no aparelho ---- */
+  /* ---- motor da voz do Billy embutida: Piper no aparelho ---- */
   function playPiperUrl(myGen, item, url){
     audioEl = audioEl || new Audio();
     audioEl.preload = "auto";
@@ -2804,7 +2830,7 @@ const voice = (() => {
     queue = queue.concat(prepared);
     return true;
   }
-  /* retoma a fila parada (ex.: depois de baixar a voz) sem recomeçar */
+  /* retoma a fila parada sem recomeçar */
   function resumeQueue(){
     if(speaking && !pausedByUser) return true;
     if(index < 0 || index >= queue.length) return false;
@@ -2897,6 +2923,7 @@ const voice = (() => {
     pause, resume, next, stop, resumeQueue, skipToNextArticle,
     currentItem(){ return queue[index] || null; },
     downloadPiper, checkPiperStored,
+    preparePiper(){ return ensurePiper().catch(() => false); },
     piperStatus(){ return {state: piper.state, stored: piper.stored}; },
     setPiperProgressHandler(fn){ piper.progressHandler = fn; },
     setPiperStateHandler(fn){ piper.stateHandler = fn; },
@@ -2930,6 +2957,88 @@ function beep(freq, dur, delay, type){
 const sfxClick = () => beep(660, 0.09, 0, "triangle");
 const sfxUrgent = () => { beep(880, 0.14, 0, "square"); beep(1174, 0.18, 0.16, "square"); };
 const sfxArrive = () => { beep(523, 0.1, 0, "sine"); beep(784, 0.14, 0.09, "sine"); };
+/* vinheta de breaking news da abertura, gerada aqui dentro (Web Audio):
+   impacto grave, cordas rápidas urgentes, metais e acorde final — nenhum
+   arquivo externo para baixar na TV. Volume moderado; para no ⏹/pular. */
+let breakingNodes = null;
+function stopBreakingNews(){
+  if(!breakingNodes) return;
+  try{ breakingNodes.master.gain.cancelScheduledValues(audioCtx.currentTime);
+    breakingNodes.master.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03); }catch(e){}
+  breakingNodes.sources.forEach(s => { try{ s.stop(audioCtx.currentTime + 0.15); }catch(e){} });
+  breakingNodes = null;
+}
+function sfxBreakingNews(){
+  if(!state.sound) return false;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    if(audioCtx.state !== "running") return false; /* autoplay barrado: 1º toque toca */
+    stopBreakingNews();
+    const ctx = audioCtx, t0 = ctx.currentTime + 0.03;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.5, t0); /* volume moderado */
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp).connect(ctx.destination);
+    const sources = [];
+    const tone = (freq, start, dur, type, vol, slideTo) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, t0 + start);
+      if(slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + start + dur);
+      g.gain.setValueAtTime(0.0001, t0 + start);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur);
+      osc.connect(g).connect(master);
+      osc.start(t0 + start); osc.stop(t0 + start + dur + 0.05);
+      sources.push(osc);
+    };
+    /* impacto inicial + sino grave de jornal urgente */
+    tone(196, 0, 0.9, "sine", 0.5, 49);
+    tone(587.33, 0, 0.55, "triangle", 0.16);
+    tone(1174.66, 0, 0.4, "sine", 0.07);
+    /* whoosh de transição (ruído filtrado subindo) */
+    const noiseLen = Math.floor(ctx.sampleRate * 0.7);
+    const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for(let i = 0; i < noiseLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+    const noise = ctx.createBufferSource(); noise.buffer = noiseBuf;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.1;
+    bp.frequency.setValueAtTime(320, t0);
+    bp.frequency.exponentialRampToValueAtTime(3400, t0 + 0.55);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t0);
+    ng.gain.exponentialRampToValueAtTime(0.14, t0 + 0.32);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
+    noise.connect(bp).connect(ng).connect(master);
+    noise.start(t0); sources.push(noise);
+    /* cordas rápidas urgentes (ostinato em ré menor) */
+    const ostinato = [293.66, 293.66, 349.23, 293.66, 440, 349.23, 293.66, 293.66,
+      349.23, 440, 587.33, 440];
+    ostinato.forEach((f, i) => {
+      tone(f, 0.18 + i * 0.11, 0.13, "sawtooth", 0.055);
+      tone(f * 2, 0.18 + i * 0.11, 0.1, "square", 0.018);
+    });
+    /* metais: chamada urgente em dois golpes */
+    [0.42, 0.86].forEach(start => {
+      [293.66, 349.23, 440].forEach(f => {
+        tone(f, start, 0.34, "sawtooth", 0.07);
+        tone(f / 2, start, 0.34, "square", 0.035);
+      });
+      tone(73.42, start, 0.4, "sine", 0.34, 55);
+    });
+    /* acorde final brilhante com cauda, para a voz entrar por cima */
+    [293.66, 349.23, 440, 587.33, 880].forEach(f => {
+      tone(f, 1.5, 1.5, "sawtooth", 0.06);
+      tone(f * 2, 1.5, 1.1, "triangle", 0.028);
+    });
+    tone(146.83, 1.5, 1.6, "sine", 0.3, 73.42);
+    tone(1760, 1.62, 0.9, "sine", 0.035);
+    breakingNodes = {master, sources};
+    setTimeout(() => { if(breakingNodes && breakingNodes.master === master) breakingNodes = null; }, 3400);
+    return true;
+  }catch(err){ return false; }
+}
+
 
 /* =====================================================================
    5b) WAR_MAPS — mapas históricos da 1ª e da 2ª Guerra Mundial
@@ -5539,7 +5648,10 @@ const ui = (() => {
     uz:"yangiliklar",az:"xəbərlər",mn:"мэдээ",is:"fréttir",mt:"aħbarijiet"};
   const videoState = {
     scopeKey: "", country: null, region: null, channels: [], allChannels: [],
-    filter: "news", current: null, hls: null, attempts: 0, token: 0, clipsQuery: "",
+    /* "all" de propósito: antes o filtro Jornal escondia quase tudo
+       (Peru parecia ter 2 canais; a lista aberta tem centenas) */
+    filter: "all", query: "", shown: 60,
+    current: null, currentEmbed: null, hls: null, attempts: 0, token: 0, clipsQuery: "",
     failed: new Set(), /* canais que deram forbidden/fora do ar nesta sessão */
     /* lista dos vídeos p/ anterior/próximo sem sair do player */
     clips: [], currentClip: null, clipIndex: -1,
@@ -5572,8 +5684,83 @@ const ui = (() => {
     HTI: [
       ["🔴 Haiti jornal ao vivo (YouTube)", ytSearch("Haiti live news Port-au-Prince")],
       ["🎬 Acontecimentos no Haiti", ytSearch("Haïti actualités aujourd'hui")]
+    ],
+    PER: [
+      ["🔴 TVPerú Noticias ao vivo (YouTube oficial)", "https://www.youtube.com/@tvperunoticias/streams"],
+      ["📺 TVPerú (site oficial)", "https://www.tvperu.gob.pe/"],
+      ["▶ Latina / América / Panamericana ao vivo", ytSearch("Latina televisión Perú en vivo noticias")],
+      ["🎬 Acontecimentos no Peru", ytSearch("Perú noticias hoy Lima")]
+    ],
+    CUB: [
+      ["🔴 TV Cubana ao vivo (teveo.cu oficial)", "https://teveo.cu/live/video"],
+      ["▶ Canal Caribe ao vivo", ytSearch("Canal Caribe Cuba en vivo")],
+      ["🎬 Acontecimentos em Cuba", ytSearch("Cuba noticias hoy La Habana")]
     ]
   };
+  /* Canais oficiais que a lista pública não traz (ou traz com forbidden):
+     Cuba toca pelo player oficial da teveo.cu (ICRT) incorporado — o sinal
+     direto deles recusa qualquer página que não seja a deles (403), o
+     player oficial não. Peru: sinais https oficiais/gratuitos na frente. */
+  const teveoEmbed = id => "https://teveo.cu/live/video/" + id + "/embed?auto=true";
+  const OFFICIAL_CHANNELS = {
+    CUB: [
+      {name: "Canal Caribe", group: "News", official: true,
+       routes: [{url: teveoEmbed("d8wmFxA7rPfyctms"), embed: true},
+         {url: "https://cdn.teveo.cu/live/video/A36pWmuWvZBQskuZ/ngrp:CKZ3s6Wuv4gDjndG.stream/playlist.m3u8"}]},
+      {name: "Cubavisión", group: "General", official: true,
+       routes: [{url: teveoEmbed("G9bkUAyaJDwyJh5S"), embed: true},
+         {url: "https://cdn.teveo.cu/live/video/A36pWmuWvZBQskuZ/ngrp:9KJTMRBAm2BbnsYK.stream/playlist.m3u8"}]},
+      {name: "Cubavisión Internacional", group: "General", official: true,
+       routes: [{url: teveoEmbed("AKDdWvMTYzfsfnNJ"), embed: true},
+         {url: "https://cdn.teveo.cu/live/video/A36pWmuWvZBQskuZ/ngrp:gppfydfzpSUn9Udy.stream/playlist.m3u8"}]},
+      {name: "Multivisión", group: "General", official: true,
+       routes: [{url: teveoEmbed("ubXyE5z29hgjJHSH"), embed: true},
+         {url: "https://cdn.teveo.cu/live/video/8uAFHKPD2sWTEJdS/ngrp:thoi7waiSheeshahce.stream/playlist.m3u8"}]},
+      {name: "Tele Rebelde", group: "Sports", official: true,
+       routes: [{url: teveoEmbed("zeZmyVqvdkR4GWRu"), embed: true},
+         {url: "https://cdn.teveo.cu/live/video/8uAFHKPD2sWTEJdS/ngrp:rT9fDMXXb9ZkBNN9.stream/playlist.m3u8"}]}
+    ],
+    PER: [
+      {name: "Latina", group: "General", official: true,
+       routes: [{url: "https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8"}]},
+      {name: "Latina Noticias 24/7", group: "News", official: true,
+       routes: [{url: "https://dai.google.com/linear/hls/event/oYQGDqEGTmGdHE_fz9oLlg/master.m3u8"}]}
+    ]
+  };
+  /* segunda lista pública e gratuita (só TV aberta) por país, quando existe:
+     soma canais oficiais que a lista por país do iptv-org não traz */
+  const FREETV_SLUGS = {AL:"albania",AD:"andorra",AR:"argentina",AM:"armenia",
+    AU:"australia",AT:"austria",AZ:"azerbaijan",BY:"belarus",BE:"belgium",
+    BA:"bosnia_and_herzegovina",BR:"brazil",BG:"bulgaria",CA:"canada",TD:"chad",
+    CL:"chile",CN:"china",CR:"costa_rica",HR:"croatia",CY:"cyprus",
+    CZ:"czech_republic",DK:"denmark",DO:"dominican_republic",EG:"egypt",
+    EE:"estonia",FO:"faroe_islands",FI:"finland",FR:"france",GE:"georgia",
+    DE:"germany",GR:"greece",GL:"greenland",HK:"hong_kong",HU:"hungary",
+    IS:"iceland",IN:"india",ID:"indonesia",IR:"iran",IQ:"iraq",IE:"ireland",
+    IL:"israel",IT:"italy",JP:"japan",KZ:"kazakhstan",KE:"kenya",KR:"korea",
+    LV:"latvia",LB:"lebanon",LT:"lithuania",LU:"luxembourg",MO:"macau",
+    MT:"malta",MX:"mexico",MD:"moldova",MC:"monaco",MN:"mongolia",
+    ME:"montenegro",NL:"netherlands",NG:"nigeria",KP:"north_korea",
+    MK:"north_macedonia",NO:"norway",PY:"paraguay",PE:"peru",PL:"poland",
+    PT:"portugal",QA:"qatar",RO:"romania",RU:"russia",SM:"san_marino",
+    SA:"saudi_arabia",RS:"serbia",SK:"slovakia",SI:"slovenia",SO:"somalia",
+    ES:"spain",SE:"sweden",CH:"switzerland",TW:"taiwan",TT:"trinidad",
+    TR:"turkey",TM:"turkmenistan",GB:"uk",UA:"ukraine",
+    AE:"united_arab_emirates",US:"usa",VE:"venezuela"};
+  const CATEGORY_PT = {news:"Jornal",general:"Geral",entertainment:"Entretenimento",
+    sports:"Esporte",music:"Música",kids:"Infantil",animation:"Animação",
+    religious:"Religioso",documentary:"Documentário",culture:"Cultura",
+    movies:"Filmes",series:"Séries",lifestyle:"Estilo de vida",
+    legislative:"Legislativo",education:"Educação",outdoor:"Natureza",
+    family:"Família",cooking:"Culinária",comedy:"Comédia",business:"Economia",
+    travel:"Viagem",weather:"Clima",science:"Ciência",undefined:"TV local",
+    shop:"Compras",auto:"Carros",relax:"Relax"};
+  function categoryPt(group){
+    const g = String(group || "").split(";")[0].trim().toLowerCase();
+    return CATEGORY_PT[g] || (g ? group.split(";")[0].trim() : "TV local");
+  }
+  /* canal pago/assinatura ou adulto não entra: só sinal aberto e gratuito */
+  const PAY_TV = /\b(disney|espn|hbo|cinemax|showtime|starz|axn|warner|tnt|cartoon network|boomerang|discovery|animal planet|history|national geographic|usa network|bravo tv|e!|golf channel|nba tv|nfl network|mlb network|nhl network|tennis channel|fight network|paramount|nat geo|mtv|vh1|comedy central|nickelodeon|nick jr|lifetime|a&e|fx|fxx|fox channel|star channel|universal tv|studio universal|hgtv|food network|tlc|syfy|amc|paramount network|sony channel|e! entertainment|bein|dazn|premiere|sportv|combate|globonews|globo news|cnn en espa|fox news|fox sports|directv|movistar deportes|claro sports|win sports|tyc sports|wowow|j sports|animax|playboy|xxx|adult)\b/i;
   const BR_STATES = [
     ["AC","Acre","Rio Branco"],["AL","Alagoas","Maceió"],["AP","Amapá","Macapá"],
     ["AM","Amazonas","Manaus"],["BA","Bahia","Salvador"],["CE","Ceará","Fortaleza"],
@@ -5638,6 +5825,7 @@ const ui = (() => {
     const matched = (videoState.allChannels || []).filter(ch =>
       terms.some(term => ch.name.toLowerCase().includes(term)));
     videoState.channels = matched.length ? matched : (videoState.allChannels || []);
+    videoState.shown = 60;
     renderChannels();
     setVideoStatus(matched.length
       ? "📺 " + region.name + ": " + matched.length + " canal(is) aberto(s) daí na lista. " +
@@ -5665,7 +5853,11 @@ const ui = (() => {
     $("videoSection").scrollIntoView({behavior: reducedMotion ? "auto" : "smooth", block: "start"});
   }
 
-  function parseM3u(text){
+  function chanNorm(s){
+    return String(s || "").toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function parseM3u(text, source){
     const out = [], seen = new Set();
     let info = null;
     String(text || "").split(/\r?\n/).forEach(line => {
@@ -5673,19 +5865,26 @@ const ui = (() => {
       if(line.startsWith("#EXTINF")){
         const comma = line.lastIndexOf(",");
         const group = (line.match(/group-title="([^"]*)"/) || [])[1] || "";
+        const tvgId = (line.match(/tvg-id="([^"]*)"/) || [])[1] || "";
         info = {
           name: (comma >= 0 ? line.slice(comma + 1) : "Canal").trim()
+            .replace(/[ⒼⓎⓈⓁⒹ]/g, " ")
             .replace(/\s*\((\d+p|HD|SD|FHD)\)\s*/gi, " ")
             .replace(/\s*\[[^\]]*\]\s*/g, " ").replace(/\s+/g, " ").trim(),
-          group: group.split(";")[0].trim(),
+          /* na lista Free-TV o grupo é o nome do país, não a categoria */
+          group: source === "freetv" ? "" : group.split(";")[0].trim(),
+          tvgId: tvgId.split("@")[0].toLowerCase(),
           needsReferrer: /http-referrer=/.test(line),
           url: ""
         };
       } else if(info && line && !line.startsWith("#")){
         info.url = line;
-        const key = info.name.toLowerCase() + "|" + info.url;
-        /* só sinal aberto em https (http é bloqueado na página segura) */
-        if(/^https:\/\//i.test(info.url) && info.name && !seen.has(key)){
+        const key = chanNorm(info.name) + "|" + info.url;
+        /* só sinal HLS aberto (.m3u8); http entra no fim da lista porque
+           na página segura (TV/GitHub) ele é bloqueado, no app pode abrir.
+           Canal pago/adulto e link de YouTube/[NO PUBLIC STREAM] fora. */
+        if(/^https?:\/\//i.test(info.url) && /\.m3u8(\?|$)/i.test(info.url) &&
+           info.name && !PAY_TV.test(info.name) && !seen.has(key)){
           seen.add(key); out.push(info);
         }
         info = null;
@@ -5693,66 +5892,167 @@ const ui = (() => {
     });
     return out;
   }
-  function channelScore(ch){
-    const g = ch.group.toLowerCase(), n = ch.name.toLowerCase();
+  function routeScore(route){
     let s = 0;
-    if(/news|jornal|notic|noticias|actualit|nachrichten|info/.test(g)) s += 100;
-    if(/news|jornal|notic|noticias|actualit|nachrichten|breaking|live/.test(n)) s += 45;
-    if(/general|geral/.test(g)) s += 30;
-    if(/\btv\b|tele|canal|channel|radio/.test(n)) s += 12;
-    if(/music|kids|religious|shop|movies|animation|comedy|series/.test(g)) s -= 60;
-    if(/sport|esporte|deporte/.test(g)) s -= 25;
-    /* jornais grandes do mundo primeiro na lista mundial */
-    if(/bbc|euronews|france 24|dw |al jazeera|sky news|cnn|bloomberg|abc news|cbs|nbc|fox news|rt |cgtn|nhk|arirang|wion|trt world|a news|i24|teleSUR|telesur/i.test(ch.name)) s += 35;
-    if(ch.needsReferrer) s -= 40; /* costuma exigir página de origem */
+    if(route.embed) s += 60; /* player oficial: não dá forbidden */
+    if(/^https:\/\//i.test(route.url)) s += 40; else s -= 60;
+    if(route.needsReferrer && !route.embed) s -= 45;
+    if(/^https?:\/\/\d{1,3}(\.\d{1,3}){3}[:\/]/.test(route.url)) s -= 30;
     return s;
   }
-  async function fetchChannels(url){
+  function channelScore(ch){
+    const g = String(ch.group || "").toLowerCase(), n = ch.name.toLowerCase();
+    let s = 0;
+    if(ch.official) s += 120;
+    if(/news|jornal|notic|noticias|actualit|nachrichten|info/.test(g)) s += 100;
+    if(/news|jornal|notic|noticias|actualit|nachrichten|breaking|live/.test(n)) s += 45;
+    if(/general|geral/.test(g)) s += 35;
+    if(/\btv\b|tele|canal|channel|radio/.test(n)) s += 12;
+    if(/music|kids|religious|shop|movies|animation|comedy|series/.test(g)) s -= 55;
+    if(/sport|esporte|deporte/.test(g)) s -= 15;
+    /* jornais grandes do mundo primeiro na lista mundial */
+    if(/bbc|euronews|france 24|dw |al jazeera|sky news|bloomberg|abc news|cbs|nbc|rt |cgtn|nhk|arirang|wion|trt world|a news|i24|telesur/i.test(ch.name)) s += 35;
+    s += routeScore(ch.routes[0] || {url: ch.url || ""});
+    if(ch.routes.length > 1) s += 8; /* tem rota reserva */
+    return s;
+  }
+  /* junta as fontes: mesmo canal vira um botão só, com rotas reserva.
+     Se a 1ª rota der forbidden/fora do ar, tenta a próxima do mesmo
+     canal e só depois pula para o próximo canal que funciona. */
+  function mergeChannels(lists){
+    const byKey = new Map();
+    lists.flat().forEach(raw => {
+      if(!raw || !raw.name) return;
+      const routes = (raw.routes && raw.routes.length ? raw.routes
+        : [{url: raw.url, needsReferrer: raw.needsReferrer}])
+        .filter(r => r && r.url);
+      if(!routes.length) return;
+      const key = chanNorm(raw.name);
+      let ch = byKey.get(key);
+      if(!ch){
+        ch = {name: raw.name, group: raw.group || "", official: !!raw.official,
+          routes: []};
+        byKey.set(key, ch);
+      }
+      if(raw.official){ ch.official = true; ch.name = raw.name; }
+      if(!ch.group && raw.group) ch.group = raw.group;
+      if(/undefined/i.test(ch.group) && raw.group && !/undefined/i.test(raw.group))
+        ch.group = raw.group;
+      routes.forEach(r => {
+        if(!ch.routes.some(x => x.url === r.url))
+          ch.routes.push({url: r.url, embed: !!r.embed,
+            needsReferrer: !!r.needsReferrer});
+      });
+    });
+    const out = [...byKey.values()];
+    out.forEach(ch => {
+      ch.routes.sort((a, b) => routeScore(b) - routeScore(a));
+      ch.url = ch.routes[0].url;
+      ch.httpOnly = ch.routes.every(r => /^http:\/\//i.test(r.url));
+      if(!ch.group)
+        ch.group = /news|notic|jornal/i.test(ch.name) ? "News" : "General";
+    });
+    return out.sort((a, b) => channelScore(b) - channelScore(a) ||
+      a.name.localeCompare(b.name));
+  }
+  async function fetchChannels(url, source){
     if(channelCache.has(url)) return channelCache.get(url);
-    const res = await fetch(url);
-    if(!res.ok) throw new Error("lista " + res.status);
-    const channels = parseM3u(await res.text())
-      .sort((a, b) => channelScore(b) - channelScore(a) ||
-        a.name.localeCompare(b.name));
-    channelCache.set(url, channels);
-    return channels;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 18000);
+    try{
+      const res = await fetch(url, {signal: ctrl.signal});
+      if(!res.ok) throw new Error("lista " + res.status);
+      const channels = parseM3u(await res.text(), source);
+      channelCache.set(url, channels);
+      return channels;
+    } finally { clearTimeout(timer); }
+  }
+  /* todas as listas abertas do país de uma vez (iptv-org + Free-TV +
+     oficiais), sem uma fonte lenta/quebrada derrubar as outras */
+  async function fetchCountryChannels(country, force){
+    const urls = [["https://iptv-org.github.io/iptv/countries/" +
+      country.iso2.toLowerCase() + ".m3u", "iptv"]];
+    const slug = FREETV_SLUGS[country.iso2];
+    if(slug) urls.push(["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_" +
+      slug + ".m3u8", "freetv"]);
+    if(force) urls.forEach(u => channelCache.delete(u[0]));
+    const settled = await Promise.allSettled(
+      urls.map(u => fetchChannels(u[0], u[1])));
+    const lists = settled.filter(r => r.status === "fulfilled")
+      .map(r => r.value);
+    lists.push(OFFICIAL_CHANNELS[country.iso3] || []);
+    return mergeChannels(lists);
+  }
+  function channelFailed(ch){
+    return ch.routes.every(r => videoState.failed.has(r.url));
   }
   function filteredChannels(){
-    const all = videoState.channels;
-    if(videoState.filter === "all") return all;
+    let all = videoState.channels;
     if(videoState.filter === "local")
-      return all.filter(ch => !/music|kids|religious|shop|movies|animation/i.test(ch.group));
-    const news = all.filter(ch =>
-      /news|jornal|notic|actualit|nachrichten/i.test(ch.group + " " + ch.name));
-    return news.length ? news : all.slice(0, 12);
+      all = all.filter(ch => !/music|kids|religious|shop|movies|animation/i.test(ch.group));
+    else if(videoState.filter === "news"){
+      const news = all.filter(ch =>
+        /news|jornal|notic|actualit|nachrichten/i.test(ch.group + " " + ch.name));
+      if(news.length) all = news;
+    }
+    const q = chanNorm(videoState.query);
+    if(q) all = all.filter(ch =>
+      chanNorm(ch.name + " " + categoryPt(ch.group)).includes(q));
+    return all;
   }
   function renderChannels(){
-    const list = filteredChannels().slice(0, 28);
+    const all = filteredChannels();
+    const list = all.slice(0, videoState.shown);
     const wrap = $("channelList");
+    const more = $("btnMoreChannels");
     if(!videoState.channels.length){
+      $("channelCount").textContent = "";
+      more.hidden = true;
       wrap.innerHTML = '<p class="videoEmpty">Não achei canal aberto deste lugar agora. ' +
         'Toque em <strong>🌍 Jornal do mundo ao vivo</strong> ou em ' +
         '<strong>▶ Jornal ao vivo no YouTube</strong>.</p>';
       return;
     }
+    $("channelCount").textContent = all.length
+      ? "📡 " + all.length + " canal(is) aberto(s) nesta lista" +
+        (all.length > list.length
+          ? " — mostrando " + list.length + ", toque em Mostrar mais ou busque pelo nome."
+          : ". Toque num canal para assistir; se der forbidden, tento outra rota e o próximo sozinho.")
+      : "";
+    more.hidden = all.length <= list.length;
+    if(!more.hidden)
+      more.textContent = "⬇ Mostrar mais canais (" + (all.length - list.length) + " restantes)";
     if(!list.length){
-      wrap.innerHTML = '<p class="videoEmpty">Nenhum canal de jornal nesta lista — ' +
-        'toque em <strong>📺 TV local</strong> ou <strong>Todos</strong>.</p>';
+      wrap.innerHTML = '<p class="videoEmpty">Nenhum canal com esse nome/filtro — ' +
+        'apague a busca ou toque em <strong>📡 Todos os canais</strong>.</p>';
       return;
     }
-    wrap.innerHTML = list.map(ch =>
-      '<button class="chanBtn' + (videoState.failed.has(ch.url) ? " failed" : "") +
-      '" data-chan="' + escapeHtml(ch.url) + '" aria-pressed="' +
-      (videoState.current && videoState.current.url === ch.url ? "true" : "false") + '"' +
-      (videoState.failed.has(ch.url)
-        ? ' title="Não abriu agora (forbidden ou fora do ar) — toque para tentar de novo"' : "") + '>' +
-      (videoState.failed.has(ch.url) ? '⚠️ ' : '📺 ') + escapeHtml(ch.name) +
-      (ch.group ? ' <span class="grp">' + escapeHtml(ch.group) + '</span>' : "") +
-      '</button>').join("");
+    const securePage = location.protocol === "https:";
+    wrap.innerHTML = list.map(ch => {
+      const failed = channelFailed(ch);
+      const current = videoState.current && videoState.current.url === ch.url;
+      const note = failed ? "⚠️ "
+        : ch.official ? "⭐ " : "📺 ";
+      const extra = (ch.routes.length > 1 ? " · " + ch.routes.length + " rotas" : "") +
+        (ch.httpOnly && securePage ? " · só no app" : "");
+      return '<button class="chanBtn' + (failed ? " failed" : "") +
+        '" data-chan="' + escapeHtml(ch.url) + '" aria-pressed="' +
+        (current ? "true" : "false") + '"' +
+        (failed ? ' title="Não abriu agora (forbidden ou fora do ar) — toque para tentar de novo"'
+          : ch.httpOnly && securePage
+            ? ' title="Sinal http: na página segura da TV ele é bloqueado; no aplicativo pode abrir"'
+            : "") + '>' +
+        note + escapeHtml(ch.name) +
+        ' <span class="grp">' + escapeHtml(categoryPt(ch.group) + extra) + '</span>' +
+        '</button>';
+    }).join("");
     wrap.querySelectorAll("[data-chan]").forEach(btn =>
       btn.addEventListener("click", () => {
         const ch = videoState.channels.find(c => c.url === btn.dataset.chan);
-        if(ch){ videoState.failed.delete(ch.url); playChannel(ch, 0); }
+        if(ch){
+          ch.routes.forEach(r => videoState.failed.delete(r.url));
+          playChannel(ch, 0, 0);
+        }
       }));
   }
   function stopVideo(silent){
@@ -5764,14 +6064,18 @@ const ui = (() => {
     clip.removeAttribute("src");
     $("playerWrap").className = "";
     videoState.current = null;
+    videoState.currentEmbed = null;
     videoState.currentClip = null; videoState.clipIndex = -1;
     videoState.clipPlaying = false;
     updatePlayerControls();
     if(!silent) setVideoStatus("⏹ Vídeo parado. Toque num canal ou num vídeo para assistir.");
     renderChannels();
   }
-  function playChannel(ch, attempt){
+  function playChannel(ch, attempt, routeIdx){
     if(!ch) return;
+    if(!ch.routes || !ch.routes.length) ch.routes = [{url: ch.url}];
+    routeIdx = routeIdx || 0;
+    const route = ch.routes[Math.min(routeIdx, ch.routes.length - 1)];
     /* vídeo, narração e rádio nunca juntos */
     newspaper = null; speakToken++; voice.stop(true); stopRadio(true);
     videoState.current = ch;
@@ -5780,29 +6084,25 @@ const ui = (() => {
     videoState.attempts = attempt || 0;
     const token = ++videoState.token;
     const v = $("livePlayer");
-    $("clipPlayer").removeAttribute("src");
-    $("playerWrap").className = "modeLive";
-    showPlayerControls(); updatePlayerControls();
-    setVideoStatus("🔴 Ligando " + ch.name + " ao vivo…");
-    renderChannels();
     if(videoState.hls){ try{ videoState.hls.destroy(); }catch(e){} videoState.hls = null; }
+    setVideoStatus("🔴 Ligando " + ch.name + " ao vivo" +
+      (ch.routes.length > 1 ? " (rota " + (routeIdx + 1) + " de " +
+        ch.routes.length + ")" : "") + "…");
     let failHandled = false;
     const fail = reason => {
       if(token !== videoState.token || failHandled) return;
       failHandled = true;
-      videoState.failed.add(ch.url);
+      videoState.failed.add(route.url);
       const why = reason === "forbidden"
         ? "deu forbidden (403 — o servidor do canal recusou esta rota)"
         : reason ? "não abriu (" + reason + ")" : "não abriu (fora do ar ou bloqueado)";
-      /* 1º outro método: outra rota do MESMO canal na lista pública */
-      const norm = n => n.toLowerCase().replace(/\s+/g, " ").trim();
-      const pool = (videoState.allChannels || []).concat(videoState.channels || []);
-      const alt = pool.find(c => c.url !== ch.url &&
-        norm(c.name) === norm(ch.name) && !videoState.failed.has(c.url));
-      if(alt && videoState.attempts < 8){
-        setVideoStatus("⚠️ " + ch.name + " " + why + ". Tentando outra rota do mesmo canal…");
+      /* 1º outro método: outra rota do MESMO canal (sinal reserva ou
+         player oficial incorporado, que não dá forbidden) */
+      if(routeIdx + 1 < ch.routes.length && videoState.attempts < 10){
+        setVideoStatus("⚠️ " + ch.name + " " + why +
+          ". Tentando outra rota do mesmo canal…");
         renderChannels();
-        playChannel(alt, videoState.attempts + 1);
+        playChannel(ch, videoState.attempts + 1, routeIdx + 1);
         return;
       }
       /* 2º: pula sozinho para o próximo canal que ainda não falhou */
@@ -5811,12 +6111,15 @@ const ui = (() => {
       let next = null;
       for(let k = 1; k <= list.length; k++){
         const cand = list[(idx + k) % list.length];
-        if(cand && cand.url !== ch.url && !videoState.failed.has(cand.url)){ next = cand; break; }
+        if(cand && cand.url !== ch.url && !channelFailed(cand) &&
+           !(cand.httpOnly && location.protocol === "https:")){
+          next = cand; break;
+        }
       }
-      if(videoState.attempts < 8 && next){
+      if(videoState.attempts < 10 && next){
         setVideoStatus("⚠️ " + ch.name + " " + why + ". Tentando " + next.name + "…");
         renderChannels();
-        playChannel(next, videoState.attempts + 1);
+        playChannel(next, videoState.attempts + 1, 0);
       } else {
         renderChannels();
         setVideoStatus("⚠️ " + ch.name + " " + why + " e os próximos também não abriram agora. " +
@@ -5824,6 +6127,23 @@ const ui = (() => {
           "ou em ▶ Jornal ao vivo no YouTube.");
       }
     };
+    if(route.embed){
+      /* player oficial da emissora dentro do programa (ex.: teveo.cu) */
+      videoState.currentEmbed = ch;
+      try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){}
+      $("playerWrap").className = "modeClip modeEmbed";
+      $("clipPlayer").src = route.url;
+      setVideoStatus("🔴 AO VIVO: " + ch.name + " — player oficial de " +
+        scopeName(videoState.country) + ". Use ⏮ Anterior / ⏭ Próximo para trocar de canal.");
+      showPlayerControls(); updatePlayerControls(); renderChannels();
+      scrollToPlayer();
+      return;
+    }
+    videoState.currentEmbed = null;
+    $("clipPlayer").removeAttribute("src");
+    $("playerWrap").className = "modeLive";
+    showPlayerControls(); updatePlayerControls();
+    renderChannels();
     const start = () => {
       if(token !== videoState.token) return;
       v.muted = false;
@@ -5834,9 +6154,9 @@ const ui = (() => {
     };
     v.onplaying = () => {
       if(token === videoState.token){
-        if(videoState.failed.delete(ch.url)) renderChannels();
-        setVideoStatus("🔴 AO VIVO: " + ch.name + " — jornal/TV de " +
-          scopeName(videoState.country) + ".");
+        if(videoState.failed.delete(route.url)) renderChannels();
+        setVideoStatus("🔴 AO VIVO: " + ch.name + " — " +
+          categoryPt(ch.group) + " de " + scopeName(videoState.country) + ".");
         showPlayerControls(); updatePlayerControls();
       }
     };
@@ -5848,7 +6168,7 @@ const ui = (() => {
         capLevelToPlayerSize: true, maxBufferLength: 20,
         xhrSetup: xhr => { try{ xhr.withCredentials = false; }catch(e){} }});
       videoState.hls = hls;
-      hls.loadSource(ch.url);
+      hls.loadSource(route.url);
       hls.attachMedia(v);
       hls.on(window.Hls.Events.MANIFEST_PARSED, start);
       let mediaRecovered = false;
@@ -5866,14 +6186,13 @@ const ui = (() => {
         if(token === videoState.token && v.readyState < 2 && v.paused) fail("demorou demais");
       }, 12000);
     } else if(v.canPlayType("application/vnd.apple.mpegurl")){
-      v.src = ch.url;
+      v.src = route.url;
       v.addEventListener("loadedmetadata", start, {once: true});
       setTimeout(() => {
         if(token === videoState.token && v.readyState < 2 && v.paused) fail("demorou demais");
       }, 12000);
     } else {
-      setVideoStatus("⚠️ Este navegador não toca TV ao vivo aqui. " +
-        "Use ▶ Jornal ao vivo no YouTube.");
+      fail("este navegador não toca TV ao vivo aqui");
     }
     scrollToPlayer();
   }
@@ -5887,6 +6206,7 @@ const ui = (() => {
     const v = $("livePlayer");
     try{ v.pause(); }catch(e){}
     videoState.current = null;
+    videoState.currentEmbed = null;
     videoState.currentClip = clip;
     videoState.clipIndex = typeof index === "number" ? index
       : videoState.clips.findIndex(c => c.id === clip.id);
@@ -6004,14 +6324,20 @@ const ui = (() => {
       encodeURIComponent(ytLive);
     $("linkYoutubeNews").href = "https://www.youtube.com/results?search_query=" +
       encodeURIComponent(ytNews);
-    setVideoStatus("📡 Buscando canais abertos de " + name + "…");
+    /* país novo: lista completa de novo (sem filtro/busca escondendo canal) */
+    videoState.filter = "all"; videoState.query = ""; videoState.shown = 60;
+    $("channelSearch").value = "";
+    document.querySelectorAll("[data-chan-filter]").forEach(b =>
+      b.setAttribute("aria-pressed", b.dataset.chanFilter === "all" ? "true" : "false"));
+    setVideoStatus("📡 Buscando todos os canais abertos de " + name + "…");
     $("channelList").innerHTML = '<p class="videoEmpty">Carregando canais…</p>';
-    const listUrl = country
-      ? "https://iptv-org.github.io/iptv/countries/" + country.iso2.toLowerCase() + ".m3u"
-      : "https://iptv-org.github.io/iptv/categories/news.m3u";
-    if(force) channelCache.delete(listUrl);
+    $("channelCount").textContent = "";
+    $("btnMoreChannels").hidden = true;
     try{
-      videoState.channels = await fetchChannels(listUrl);
+      videoState.channels = country
+        ? await fetchCountryChannels(country, force)
+        : mergeChannels([await fetchChannels(
+            "https://iptv-org.github.io/iptv/categories/news.m3u", "iptv")]);
     }catch(e){
       videoState.channels = [];
     }
@@ -6020,10 +6346,10 @@ const ui = (() => {
     if(!videoState.channels.length && country){
       /* país sem lista própria: cai para os jornais do mundo, avisando */
       try{
-        videoState.channels = await fetchChannels(
-          "https://iptv-org.github.io/iptv/categories/news.m3u");
+        videoState.channels = mergeChannels([await fetchChannels(
+          "https://iptv-org.github.io/iptv/categories/news.m3u", "iptv")]);
         videoState.allChannels = videoState.channels;
-        setVideoStatus("⚠️ Não achei TV aberta de " + name + " na lista pública — " +
+        setVideoStatus("⚠️ Não achei TV aberta de " + name + " nas listas públicas — " +
           "mostrando jornais do mundo. Os vídeos abaixo continuam sendo de " + name + ".");
       }catch(e){
         setVideoStatus("⚠️ Não consegui carregar os canais agora (rede). " +
@@ -6032,9 +6358,14 @@ const ui = (() => {
     } else {
       const newsCount = videoState.channels.filter(ch =>
         /news|jornal|notic|actualit|nachrichten/i.test(ch.group + " " + ch.name)).length;
-      setVideoStatus("📺 " + videoState.channels.length + " canais abertos de " + name +
-        (newsCount ? " (" + newsCount + " de jornal)" : "") +
-        ". Toque em ▶ Assistir jornal ao vivo ou num canal.");
+      const routeCount = videoState.channels.reduce(
+        (sum, ch) => sum + ch.routes.length, 0);
+      setVideoStatus(videoState.channels.length
+        ? "📺 " + videoState.channels.length + " canais abertos de " + name +
+          " (" + (newsCount ? newsCount + " de jornal, " : "") +
+          routeCount + " sinais/rotas). Toque em ▶ Assistir jornal ao vivo ou num canal."
+        : "⚠️ Não consegui carregar os canais de " + name + " agora (rede). " +
+          "Toque em 🔄 Atualizar vídeos ou em ▶ Jornal ao vivo no YouTube.");
     }
     renderChannels();
     const query = country
@@ -6593,6 +6924,7 @@ const ui = (() => {
      mouse/tocar e somem depois de ~3s tocando (pausado ficam). */
   function playerMode(){
     const w = $("playerWrap");
+    if(videoState.currentEmbed && w.classList.contains("modeClip")) return "embed";
     return w.classList.contains("modeClip") ? "clip"
       : w.classList.contains("modeLive") ? "live" : "";
   }
@@ -6623,6 +6955,7 @@ const ui = (() => {
   }
   function isPlayingNow(){
     const mode = playerMode();
+    if(mode === "embed") return true;
     if(mode === "clip") return videoState.clipPlaying;
     if(mode === "live") return !$("livePlayer").paused;
     return false;
@@ -6660,10 +6993,18 @@ const ui = (() => {
     $("pcPlayIcon").textContent = playing ? "⏸" : "▶";
     $("pcPlayLabel").textContent = playing ? "Pausar" : "Continuar";
     $("pcPlay").setAttribute("aria-label", playing ? "Pausar" : "Continuar");
-    $("pcMute").disabled = mode === "clip";
+    $("pcMute").disabled = mode === "clip" || mode === "embed";
     $("pcMute").textContent = $("livePlayer").muted ? "🔇" : "🔊";
     let cur = 0, total = 0, timeText = "";
-    if(mode === "clip"){
+    if(mode === "embed"){
+      const ch = videoState.currentEmbed;
+      const list = filteredChannels();
+      const idx = ch ? list.findIndex(c => c.url === ch.url) : -1;
+      $("pcNow").textContent = ch ? "🔴 " + ch.name : "TV ao vivo";
+      $("pcCount").textContent = idx >= 0
+        ? "Canal " + (idx + 1) + " de " + list.length : "Ao vivo";
+      timeText = "🔴 AO VIVO";
+    } else if(mode === "clip"){
       const clip = videoState.currentClip;
       $("pcNow").textContent = clip ? clip.title : "";
       $("pcCount").textContent = videoState.clipIndex >= 0
@@ -6706,6 +7047,10 @@ const ui = (() => {
   }
   function seekBy(delta){
     const mode = playerMode();
+    if(mode === "embed"){
+      toast("🔴 Player oficial ao vivo — use ⏮ Anterior ou ⏭ Próximo para trocar de canal.");
+      return;
+    }
     if(mode === "clip"){ seekClipTo(clipNow() + delta); return; }
     if(mode !== "live") return;
     const v = $("livePlayer"), range = liveRange(v);
@@ -6738,6 +7083,11 @@ const ui = (() => {
   }
   function togglePlayPause(){
     const mode = playerMode();
+    if(mode === "embed"){
+      hidePlayerControls();
+      toast("🔴 Player oficial: toque nele para pausar/volume, ou use ⏭ Próximo.");
+      return;
+    }
     if(mode === "clip"){
       videoState.clipBase = clipNow();
       videoState.clipPlaying = !videoState.clipPlaying;
@@ -6853,8 +7203,9 @@ const ui = (() => {
     bindPlayerControls();
     $("btnPlayLive").addEventListener("click", () => {
       const list = filteredChannels();
-      const first = list.find(c => !videoState.failed.has(c.url)) || list[0];
-      if(first) playChannel(first, 0);
+      const first = list.find(c => !channelFailed(c) &&
+        !(c.httpOnly && location.protocol === "https:")) || list[0];
+      if(first) playChannel(first, 0, 0);
       else setVideoStatus("⚠️ Nenhum canal carregado ainda — toque em 🔄 Atualizar vídeos.");
     });
     $("btnPrevChannel").addEventListener("click", () => stepVideo(-1));
@@ -6863,16 +7214,18 @@ const ui = (() => {
     $("btnWorldLive").addEventListener("click", async () => {
       setVideoStatus("🌍 Buscando jornais do mundo ao vivo…");
       try{
-        videoState.channels = await fetchChannels(
-          "https://iptv-org.github.io/iptv/categories/news.m3u");
+        videoState.channels = mergeChannels([await fetchChannels(
+          "https://iptv-org.github.io/iptv/categories/news.m3u", "iptv")]);
         videoState.allChannels = videoState.channels;
-        videoState.filter = "news";
+        videoState.filter = "all"; videoState.query = ""; videoState.shown = 60;
+        $("channelSearch").value = "";
         document.querySelectorAll("[data-chan-filter]").forEach(b =>
-          b.setAttribute("aria-pressed", b.dataset.chanFilter === "news" ? "true" : "false"));
+          b.setAttribute("aria-pressed", b.dataset.chanFilter === "all" ? "true" : "false"));
         renderChannels();
         const list = filteredChannels();
-        const first = list.find(c => !videoState.failed.has(c.url)) || list[0];
-        if(first) playChannel(first, 0);
+        const first = list.find(c => !channelFailed(c) &&
+          !(c.httpOnly && location.protocol === "https:")) || list[0];
+        if(first) playChannel(first, 0, 0);
       }catch(e){
         setVideoStatus("⚠️ Não consegui carregar os jornais do mundo agora (rede).");
       }
@@ -6884,10 +7237,20 @@ const ui = (() => {
     document.querySelectorAll("[data-chan-filter]").forEach(btn =>
       btn.addEventListener("click", () => {
         videoState.filter = btn.dataset.chanFilter;
+        videoState.shown = 60;
         document.querySelectorAll("[data-chan-filter]").forEach(b =>
           b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
         sfxClick(); renderChannels();
       }));
+    $("channelSearch").addEventListener("input", e => {
+      videoState.query = e.target.value;
+      videoState.shown = 60;
+      renderChannels();
+    });
+    $("btnMoreChannels").addEventListener("click", () => {
+      videoState.shown += 120;
+      sfxClick(); renderChannels();
+    });
     $("videoSearchForm").addEventListener("submit", e => {
       e.preventDefault();
       const q = $("videoSearchInput").value.trim();
@@ -6988,23 +7351,20 @@ const ui = (() => {
       }).join("") +
       '<option value="-2">' + escapeHtml(t("onlineVoice")) + '</option>';
     const piperSt = voice.piperStatus();
-    const piperReady = piperSt.state === "ready" || piperSt.stored;
-    if(prev && prev !== "-1" && sel.querySelector('option[value="' + prev + '"]')){
+    if(prev && prev !== "-1" && prev !== "-3" &&
+       sel.querySelector('option[value="' + prev + '"]')){
       sel.value = prev; /* mantém a escolha explícita do usuário */
       applyVoiceSelection(prev);
-    } else if(piperReady){
-      sel.value = "-3"; voice.setVoice("piper");
     } else {
-      sel.value = "-1"; voice.setVoice(null); /* reserva do aparelho, avisada abaixo */
+      /* padrão desde a abertura: voz do Billy embutida, sem baixar nada */
+      sel.value = "-3"; voice.setVoice("piper");
     }
     sel.disabled = !voice.supported;
     syncDownloadBtn();
     if(voice.isSpeaking()) return;
     const best = voice.bestVoiceFor(uiLangFull());
-    if(piperSt.state === "ready") voiceNote(t("voiceReadyNote"));
-    else if(piperSt.stored) voiceNote(t("voiceStoredNote"));
-    else voiceNote(t("voiceDownloadNote").replace("{name}",
-      best ? best.name : (state.lang === "pt" ? "nenhuma voz pt-BR neste aparelho" : "no device voice")));
+    if(piperSt.state === "ready" || piperSt.stored) voiceNote(t("voiceReadyNote"));
+    else voiceNote(t("voiceDownloadNote"));
   }
   function applyVoiceSelection(value){
     const i = +value;
@@ -7207,14 +7567,21 @@ const ui = (() => {
         btnOpening.textContent = "🔊 Abertura";
         setVoiceStatus("🎙️ Abertura: “" + OPENING_GREETING + "”");
         voice.unlockAudio();
-        voice.speakQueue([{text: OPENING_GREETING,
-          label: "🎙️ Abertura — Portal de Notícias Microtexas Brasil",
-          lang: "pt-BR", cardId: null}]);
-        setTimeout(finish, 5200); /* nunca trava o que o usuário pediu */
+        /* vinheta urgente de jornal primeiro; a saudação do Billy entra
+           por cima da cauda dela, sem nome de pessoa */
+        const stinger = sfxBreakingNews();
+        setTimeout(() => {
+          if(settled) return;
+          voice.speakQueue([{text: OPENING_GREETING,
+            label: "🎙️ Abertura — Portal de Notícias Microtexas Brasil",
+            lang: "pt-BR", cardId: null}]);
+        }, stinger ? 1450 : 0);
+        setTimeout(finish, 6800); /* nunca trava o que o usuário pediu */
       });
       return openingPromise;
     }
     function stopOpening(){
+      stopBreakingNews();
       if(openingPlaying) voice.stop(true);
       if(openingFinish) openingFinish();
     }
@@ -7242,7 +7609,22 @@ const ui = (() => {
       });
       clearTimeout(introTimer);
       introTimer = setTimeout(hideIntro, reducedMotion ? 1400 : 6500);
-      if(withVoice && openingAuto) playOpening();
+      if(withVoice && openingAuto){
+        if(openingGesture) playOpening();
+        else {
+          /* tenta tocar já; navegador/TV que barra autoplay espera o
+             primeiro toque/clique/tecla (handlers abaixo chamam de novo) */
+          try{
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            const resumed = audioCtx.resume();
+            if(resumed && resumed.then) resumed.then(() => {
+              if(audioCtx.state === "running" && openingAuto && !openingDone){
+                openingGesture = true; playOpening();
+              }
+            }).catch(() => {});
+          }catch(e){}
+        }
+      }
     }
     intro.addEventListener("click", () => {
       openingGesture = true; voice.unlockAudio();
@@ -7320,7 +7702,7 @@ const ui = (() => {
           newspaper.paused = true;
           $("readerPause").textContent = "▶ Continuar";
           if($("readerModal").classList.contains("open"))
-            setReader("⬇ Baixe a voz do Billy nordestina no botão ⬇ da faixa de narração. " +
+            setReader("🎙️ A voz do Billy não ligou neste aparelho agora. " +
               "O jornal completo fica pausado aqui e continua de onde parou.",
               null, null, null);
         }
@@ -7561,7 +7943,7 @@ const ui = (() => {
       voice.speakQueue([{text: t("testPhrase"), label: t("testVoice"),
         lang: uiLangFull(), cardId: null}]);
     });
-    /* baixar a voz humana: progresso na tela, cache no aparelho, teste ao fim */
+    /* voz do Billy embutida: prepara com progresso na tela, cache no aparelho, teste ao tocar */
     let hideProgressTimer = null;
     function showVoiceProgress(pct, msg){
       const wrap = $("voiceProgressWrap"), bar = $("voiceProgressBar"), txt = $("voiceProgressText");
@@ -7646,6 +8028,9 @@ const ui = (() => {
     setTimeout(populateVoices, 600);   /* Android popula as vozes com atraso */
     setTimeout(populateVoices, 2000);
     voice.checkPiperStored().then(() => populateVoices());
+    /* voz do Billy se prepara sozinha ao abrir, em segundo plano:
+       quando apertar Ler, ela já está ativa — sem baixar e sem Google */
+    setTimeout(() => { voice.preparePiper().then(() => populateVoices()); }, 1800);
 
     /* teclado: setas trocam de país, Enter seleciona, Espaço pausa */
     document.addEventListener("keydown", e => {
