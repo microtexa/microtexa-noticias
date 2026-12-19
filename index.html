@@ -809,6 +809,8 @@
   .radioMain:hover{background:var(--card-hover)}
   .radioRow.playing .radioMain{border-color:var(--ok);background:rgba(52,211,153,.16)}
   .radioRow.failed .radioMain{opacity:.55;border-style:dashed}
+  .radioRow.starting .radioMain{border-color:var(--accent2);background:rgba(251,191,36,.16)}
+  .radioRow.starting .radioPlayIc{background:var(--accent2);color:#1c1202}
   .radioLogo{flex:none;width:42px;height:42px;border-radius:10px;object-fit:contain;background:#fff;
     display:flex;align-items:center;justify-content:center;font-size:21px;overflow:hidden}
   .radioTexts{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -822,6 +824,7 @@
   .radioFav[aria-pressed="true"]{background:rgba(251,191,36,.25);border-color:var(--accent2)}
   #btnRadioMore{width:100%;margin-top:11px;border:none;border-radius:13px;background:#059669;color:#fff;
     font-weight:900;font-size:16px;padding:14px;min-height:52px}
+  #btnRadioMore[hidden],#btnMoreChannels[hidden]{display:none!important}
   #btnRadioMore:active{transform:scale(.98)}
   .radioAdd{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
   .radioAdd h3{margin:0 0 4px;font-size:16px;font-weight:850}
@@ -1030,6 +1033,16 @@
     #btnOpenPanel{display:none !important}
     #btnPauseVoice .lbl,#btnStopVoice .lbl{display:inline} /* botão grande: cabe o nome */
   }
+  /* ===== modo leve automático (TV Philips/TitanOS e navegador fraco):
+     sem blur de vidro nem animações pesadas, para o programa não cair ===== */
+  body.lite *,body.lite *::before,body.lite *::after{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  body.lite #intro .tickerTrack,body.lite .eq i,body.lite .dot.busy,
+  body.lite #btnOpenVoice.speaking,body.lite #btnDownloadVoice.attention{
+    animation:none!important}
+  body.lite #panel{animation:none!important}
+  body.lite #intro .beam,body.lite #intro .spark,body.lite #intro .ring{
+    display:none!important}
 </style>
 </head>
 <body class="voiceClosed filtersMin" data-view="globe">
@@ -1491,6 +1504,29 @@ const CONFIG = {
   threeTextureSpec: "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/earth_specular_2048.jpg",
   countriesGeoJson: "https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json"
 };
+
+/* =====================================================================
+   MODO LEVE AUTOMÁTICO (TV Philips TitanOS / navegador fraco)
+   Na TV o programa aparecia tudinho e depois caía sozinho: peso demais
+   (globo em resolução dobrada, blur, listas enormes, voz de ~60 MB
+   preparando ao abrir). Aqui detectamos TV/aparelho fraco e aliviamos
+   tudo sem tirar globo, notícias, TV, rádios nem voz. ?leve=1 força,
+   ?leve=0 desliga.
+   ===================================================================== */
+const LITE = (() => {
+  try{
+    const q = new URLSearchParams(location.search);
+    if(q.get("leve") === "1") return true;
+    if(q.get("leve") === "0") return false;
+    const ua = navigator.userAgent || "";
+    if(/smart-?tv|tizen|web0s|webos|netcast|vidaa|titan|philips|hbbtv|android tv|googletv|crkey|bravia|viera|aquos|opera tv|tv browser/i.test(ua)) return true;
+    if(navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
+    if(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2 &&
+       Math.min(screen.width || 0, screen.height || 0) >= 700) return true;
+  }catch(e){}
+  return false;
+})();
+try{ if(document.body) document.body.classList.toggle("lite", LITE); }catch(e){}
 
 /* =====================================================================
    2) SOURCES — catálogo de países e jornais
@@ -3352,9 +3388,12 @@ const globe = (() => {
   function init(){
     if(!window.THREE){ $("spinner").innerHTML = "Three.js não carregou (sem rede?). As notícias continuam no painel."; return false; }
     const wrap = $("globeWrap");
-    renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer = new THREE.WebGLRenderer({antialias:!LITE, alpha:true,
+      powerPreference: LITE ? "low-power" : "default"});
     const size = wrapSize();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, size.w < 760 ? 1.6 : 2));
+    /* TV: 1x (1080p de verdade); dobrar a resolução derrubava o navegador */
+    renderer.setPixelRatio(LITE ? 1 :
+      Math.min(window.devicePixelRatio || 1, size.w < 760 ? 1.6 : 2));
     renderer.setSize(size.w, size.h);
     wrap.appendChild(renderer.domElement);
 
@@ -3376,28 +3415,30 @@ const globe = (() => {
 
     /* Terra com textura realista; reserva em canvas se a CDN falhar */
     const mat = new THREE.MeshPhongMaterial({shininess: 22, specular: new THREE.Color(0x446688), emissive: new THREE.Color(0x06182e)});
-    earthMesh = new THREE.Mesh(new THREE.SphereGeometry(R, 72, 72), mat);
+    const SEG = LITE ? 40 : 72;
+    earthMesh = new THREE.Mesh(new THREE.SphereGeometry(R, SEG, SEG), mat);
     earthGroup.add(earthMesh);
     const loader = new THREE.TextureLoader(); loader.setCrossOrigin("anonymous");
     loader.load(CONFIG.threeTextureDay,
       tex => { mat.map = tex; mat.needsUpdate = true; },
       undefined,
       () => { mat.map = fallbackTexture(); mat.needsUpdate = true; });
-    loader.load(CONFIG.threeTextureSpec,
+    if(!LITE) loader.load(CONFIG.threeTextureSpec,
       tex => { mat.specularMap = tex; mat.needsUpdate = true; }, undefined, () => {});
 
     /* camada de destaque do país (canvas equiretangular sobre a esfera) */
-    const hc = document.createElement("canvas"); hc.width = 2048; hc.height = 1024;
+    const hc = document.createElement("canvas");
+    hc.width = LITE ? 1024 : 2048; hc.height = LITE ? 512 : 1024;
     highlightCtx = hc.getContext("2d");
     highlightTex = new THREE.CanvasTexture(hc);
     highlightMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 1.003, 72, 72),
+      new THREE.SphereGeometry(R * 1.003, SEG, SEG),
       new THREE.MeshBasicMaterial({map: highlightTex, transparent: true, depthWrite: false}));
     earthGroup.add(highlightMesh);
 
     /* atmosfera: halo com shader (fresnel) */
     atmosphereMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 1.22, 64, 64),
+      new THREE.SphereGeometry(R * 1.22, LITE ? 32 : 64, LITE ? 32 : 64),
       new THREE.ShaderMaterial({
         vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal);" +
           " gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
@@ -3408,7 +3449,7 @@ const globe = (() => {
     scene.add(atmosphereMesh);
 
     /* estrelas ao fundo */
-    const starCount = 1600, pos = new Float32Array(starCount * 3);
+    const starCount = LITE ? 350 : 1600, pos = new Float32Array(starCount * 3);
     for(let i = 0; i < starCount; i++){
       const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
       const v = new THREE.Vector3(s * Math.cos(th), u, s * Math.sin(th))
@@ -4130,9 +4171,14 @@ const globe = (() => {
   }
 
   /* laço principal de animação (requestAnimationFrame, ~60 fps) */
-  let lastTick = performance.now();
+  let lastTick = performance.now(), lastRender = 0;
   function tick(now){
     requestAnimationFrame(tick);
+    /* TV/modo leve: globo a ~24 quadros/s (continua girando, sem fritar a TV);
+       aba escondida nem desenha */
+    if(document.hidden) return;
+    if(LITE && now - lastRender < 42) return;
+    lastRender = now;
     const dt = Math.min(0.05, (now - lastTick) / 1000); lastTick = now;
     const time = now / 1000;
 
@@ -5650,7 +5696,7 @@ const ui = (() => {
     scopeKey: "", country: null, region: null, channels: [], allChannels: [],
     /* "all" de propósito: antes o filtro Jornal escondia quase tudo
        (Peru parecia ter 2 canais; a lista aberta tem centenas) */
-    filter: "all", query: "", shown: 60,
+    filter: "all", query: "", shown: LITE ? 30 : 60,
     current: null, currentEmbed: null, hls: null, attempts: 0, token: 0, clipsQuery: "",
     failed: new Set(), /* canais que deram forbidden/fora do ar nesta sessão */
     /* lista dos vídeos p/ anterior/próximo sem sair do player */
@@ -6164,8 +6210,9 @@ const ui = (() => {
     if(window.Hls && window.Hls.isSupported()){
       /* sem worker (webview de aplicativo/TV costuma bloquear) e sem
          credenciais/referência: vários forbidden somem assim */
-      const hls = new window.Hls({enableWorker: false, lowLatencyMode: true,
-        capLevelToPlayerSize: true, maxBufferLength: 20,
+      const hls = new window.Hls({enableWorker: false, lowLatencyMode: !LITE,
+        capLevelToPlayerSize: true, maxBufferLength: LITE ? 10 : 20,
+        maxMaxBufferLength: LITE ? 20 : 40, backBufferLength: LITE ? 0 : 30,
         xhrSetup: xhr => { try{ xhr.withCredentials = false; }catch(e){} }});
       videoState.hls = hls;
       hls.loadSource(route.url);
@@ -6400,11 +6447,58 @@ const ui = (() => {
      ===================================================================== */
   const RADIO_API = ["https://de1.api.radio-browser.info",
     "https://de2.api.radio-browser.info", "https://nl1.api.radio-browser.info"];
+  /* Rádios garantidas embutidas (streams abertos testados um a um em
+     19/12/2026: Brasil e Japão entregando áudio). Entram primeiro na lista
+     e salvam o dia se a fonte pública falhar — clicar sempre toca. */
+  const RADIO_CURATED = [
+    {uuid:"cur-br-jp-floripa", name:"⭐ Jovem Pan FM Florianópolis (SC)", countrycode:"BR",
+     url:"https://live.paineldj.com.br/proxy/jfloripa?mp=/stream",
+     state:"Santa Catarina", tags:"jornalismo, música", codec:"AAC", bitrate:128},
+    {uuid:"cur-br-cbn", name:"⭐ CBN São Paulo", countrycode:"BR",
+     url:"https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SPAAC.aac",
+     state:"São Paulo", tags:"jornalismo, notícias", codec:"AAC", bitrate:128},
+    {uuid:"cur-br-bandnews", name:"⭐ BandNews FM São Paulo", countrycode:"BR",
+     url:"https://playerservices.streamtheworld.com/api/livestream-redirect/BANDNEWSFM_SPAAC.m3u8",
+     state:"São Paulo", tags:"jornalismo, notícias", codec:"AAC", bitrate:128},
+    {uuid:"cur-br-mix", name:"⭐ Rádio Mix 106.3 FM São Paulo", countrycode:"BR",
+     url:"https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac",
+     state:"São Paulo", tags:"pop, música", codec:"AAC", bitrate:64},
+    {uuid:"cur-br-kiss", name:"⭐ Kiss FM 92.5 São Paulo", countrycode:"BR",
+     url:"https://26593.live.streamtheworld.com/RADIO_KISSFM_ADP.aac",
+     state:"São Paulo", tags:"rock", codec:"AAC", bitrate:128},
+    {uuid:"cur-br-odia", name:"⭐ FM O Dia 99.7 Rio de Janeiro", countrycode:"BR",
+     url:"https://wz7.servidoresbrasil.com:8274/stream",
+     state:"Rio de Janeiro", tags:"pagode, pop", codec:"AAC", bitrate:128},
+    {uuid:"cur-br-sertaneja", name:"⭐ Sertaneja 106.7", countrycode:"BR",
+     url:"https://sc4s.cdn.upx.com:8067/stream",
+     state:"", tags:"sertanejo", codec:"MP3", bitrate:128},
+    {uuid:"cur-br-jazz", name:"⭐ Smooth Jazz Lounge", countrycode:"BR",
+     url:"https://radio4.vip-radios.fm:18060/stream-128kmp3-SmoothJazzLounge",
+     state:"São Paulo", tags:"jazz", codec:"MP3", bitrate:128},
+    {uuid:"cur-jp-nhk", name:"⭐ NHK World Radio (Japão)", countrycode:"JP",
+     url:"https://nhkworld-radio.nhkworld.jp/hls/live/nhkworld-radio-media2/index.m3u8",
+     state:"Tokyo", tags:"jornalismo, notícias", codec:"AAC", bitrate:128},
+    {uuid:"cur-jp-retroko", name:"⭐ Retro-Ko Radio (Tóquio)", countrycode:"JP",
+     url:"https://radio.retroko.com/listen/retroko/radio.mp3",
+     state:"Tokyo", tags:"electronic, games", codec:"MP3", bitrate:192},
+    {uuid:"cur-jp-gensokyo", name:"⭐ Gensokyo Radio", countrycode:"JP",
+     url:"https://stream.gensokyoradio.net/3",
+     state:"", tags:"anime, j-pop", codec:"MP3", bitrate:256},
+    {uuid:"cur-jp-sakura", name:"⭐ J-Pop Sakura", countrycode:"JP",
+     url:"https://quincy.torontocast.com:2070/stream.mp3",
+     state:"", tags:"j-pop, japanese", codec:"MP3", bitrate:128},
+    {uuid:"cur-jp-miku", name:"⭐ Miku Radio", countrycode:"JP",
+     url:"https://miku.fm/listen/miku/mp3-320",
+     state:"", tags:"vocaloid, j-pop", codec:"MP3", bitrate:320}
+  ].map(st => Object.assign({favicon:"", altUrl:"", curated:true}, st));
+  function radioCuratedFor(cc){
+    return RADIO_CURATED.filter(st => !cc || st.countrycode === cc);
+  }
   const RADIO_FAV_KEY = "mundoNoticias3d.radiosFavoritas.v1";
   const RADIO_VOL_KEY = "mundoNoticias3d.radioVolume.v1";
   const radioState = {
     scopeKey: "", country: null, stations: [], total: 0, filter: "all",
-    query: "", shown: 60, current: null, playing: false, wantPlay: false,
+    query: "", shown: LITE ? 30 : 60, current: null, playing: false, wantPlay: false,
     starting: false, attempts: 0, failed: new Set(), hls: null,
     watchdog: null, loadToken: 0, searchedFor: ""
   };
@@ -6459,17 +6553,33 @@ const ui = (() => {
   function radioCleanStations(raw){
     const securePage = location.protocol === "https:";
     const seen = new Set(), out = [];
-    (raw || []).forEach(s => {
+    (raw || []).forEach((s, idx) => {
       const url = (s.url_resolved || s.url || "").trim();
+      const alt = (s.url || "").trim();
       const name = (s.name || "").replace(/\s+/g, " ").trim();
       if(!url || !name || seen.has(url)) return;
       if(securePage && url.indexOf("https://") !== 0) return;
+      /* playlist .pls/.m3u/.nsv o tocador não abre: fora da lista */
+      if(/\.(pls|m3u|nsv|asx|ram)(\?|$)/i.test(url)) return;
       seen.add(url);
+      const codec = (s.codec || "").trim().toUpperCase();
+      /* quem toca de verdade vem primeiro: MP3 > AAC > HLS; servidor que
+         bloqueia tocar fora do site dele (zeno.fm responde 401) vai pro fim */
+      let score = 0;
+      if(codec === "MP3") score += 30;
+      else if(codec.indexOf("AAC") === 0) score += 20;
+      else if(/\.m3u8(\?|$)/i.test(url)) score += 10;
+      if(+s.bitrate > 0) score += 5;
+      if(/(^|\.)zeno\.fm/i.test(url)) score -= 50;
       out.push({uuid: s.stationuuid || url, name: name, url: url,
+        altUrl: alt && alt !== url ? alt : "",
         state: (s.state || "").trim(), tags: (s.tags || "").trim(),
-        favicon: (s.favicon || "").trim(), codec: (s.codec || "").trim(),
-        bitrate: +s.bitrate || 0, countrycode: s.countrycode || ""});
+        favicon: (s.favicon || "").trim(), codec: codec,
+        bitrate: +s.bitrate || 0, countrycode: s.countrycode || "",
+        _score: score, _idx: idx});
     });
+    out.sort((a, b) => (b._score - a._score) || (a._idx - b._idx));
+    out.forEach(st => { delete st._score; delete st._idx; });
     return out;
   }
   function filteredRadios(){
@@ -6507,7 +6617,7 @@ const ui = (() => {
     $("radioFilters").querySelectorAll("[data-radio-filter]").forEach(btn =>
       btn.addEventListener("click", () => {
         radioState.filter = btn.dataset.radioFilter;
-        radioState.shown = 60; sfxClick();
+        radioState.shown = LITE ? 30 : 60; sfxClick();
         renderRadioFilters(); renderRadioList();
       }));
   }
@@ -6552,6 +6662,7 @@ const ui = (() => {
       const isFav = favs.some(f => f.uuid === st.uuid || f.url === st.url);
       const failed = radioState.failed.has(st.uuid);
       return '<div class="radioRow' + (isCurrent && radioState.playing ? " playing" : "") +
+        (isCurrent && radioState.starting ? " starting" : "") +
         (failed ? " failed" : "") + '" data-radio-row="' + escapeHtml(st.uuid) + '">' +
         '<button class="radioMain" data-radio-play="' + escapeHtml(st.uuid) + '" aria-label="' +
         (isCurrent && radioState.playing ? "Pausar " : "Tocar ") + escapeHtml(st.name) + '">' +
@@ -6562,16 +6673,17 @@ const ui = (() => {
         (failed ? "⚠️ " : "") + escapeHtml(st.name) + '</span>' +
         '<span class="radioMeta">' + escapeHtml(radioMetaLine(st) || "Rádio ao vivo") + '</span></span>' +
         '<span class="radioPlayIc" aria-hidden="true">' +
-        (isCurrent && radioState.playing ? "⏸" : "▶") + '</span></button>' +
+        (isCurrent && radioState.playing ? "⏸"
+          : isCurrent && radioState.starting ? "⏳" : "▶") + '</span></button>' +
         '<button class="radioFav" data-radio-fav="' + escapeHtml(st.uuid) + '" aria-pressed="' +
         (isFav ? "true" : "false") + '" aria-label="' +
         (isFav ? "Tirar " : "Guardar ") + escapeHtml(st.name) + ' nas favoritas">' +
         (isFav ? "⭐" : "☆") + '</button></div>';
     }).join("");
-    $("btnRadioMore").hidden = list.length <= radioState.shown;
+    const radioRest = Math.max(0, list.length - radioState.shown);
+    $("btnRadioMore").hidden = radioRest <= 0;
     $("btnRadioMore").textContent = "⬇ Mostrar mais rádios (" +
-      Math.min(60, list.length - radioState.shown) + " de " +
-      (list.length - radioState.shown) + " restantes)";
+      Math.min(LITE ? 30 : 60, radioRest) + " de " + radioRest + " restantes)";
   }
   function updateRadioNow(){
     const st = radioState.current;
@@ -6581,8 +6693,10 @@ const ui = (() => {
       ? ((radioState.playing ? "🎵 Tocando agora" : radioState.starting ? "⏳ Ligando…" : "⏸ Pausada") +
          (radioMetaLine(st) ? "  •  " + radioMetaLine(st) : ""))
       : "Escolha uma rádio na lista abaixo e aperte o ▶.";
-    $("radioPlayIcon").textContent = radioState.playing ? "⏸" : "▶";
-    $("radioPlayLabel").textContent = radioState.playing ? "Pausar" : (st ? "Continuar" : "Tocar");
+    $("radioPlayIcon").textContent = radioState.playing ? "⏸"
+      : radioState.starting ? "⏳" : "▶";
+    $("radioPlayLabel").textContent = radioState.playing ? "Pausar"
+      : radioState.starting ? "Ligando" : (st ? "Continuar" : "Tocar");
     const fav = radioIsFav(st);
     $("btnRadioFav").setAttribute("aria-pressed", fav ? "true" : "false");
     $("btnRadioFav").querySelector(".ic").textContent = fav ? "⭐" : "☆";
@@ -6590,8 +6704,10 @@ const ui = (() => {
     $("radioList").querySelectorAll("[data-radio-row]").forEach(row => {
       const isCurrent = st && row.dataset.radioRow === st.uuid;
       row.classList.toggle("playing", !!isCurrent && radioState.playing);
+      row.classList.toggle("starting", !!isCurrent && radioState.starting);
       const ic = row.querySelector(".radioPlayIc");
-      if(ic) ic.textContent = isCurrent && radioState.playing ? "⏸" : "▶";
+      if(ic) ic.textContent = isCurrent && radioState.playing ? "⏸"
+        : isCurrent && radioState.starting ? "⏳" : "▶";
     });
     try{
       if("mediaSession" in navigator && st){
@@ -6626,6 +6742,7 @@ const ui = (() => {
       const next = list[(idx + 1 + list.length) % list.length];
       setRadioStatus("⚠️ " + st.name + " não abriu (" + reason +
         "). Pulando para a próxima rádio que funciona: " + next.name + "…");
+      toast("⚠️ " + st.name + " não abriu — pulando para " + next.name);
       renderRadioList();
       playRadio(next, true);
     } else {
@@ -6638,48 +6755,75 @@ const ui = (() => {
   }
   function playRadio(st, auto){
     if(!st) return;
-    /* rádio, vídeo e narração nunca juntos */
-    newspaper = null; speakToken++; voice.stop(true);
-    stopVideo(true);
-    if(!auto) radioState.attempts = 0;
-    radioState.failed.delete(st.uuid);
-    radioState.current = st;
-    radioState.wantPlay = true; radioState.starting = true; radioState.playing = false;
-    radioClearWatchdog();
-    if(radioState.hls){ try{ radioState.hls.destroy(); }catch(e){} radioState.hls = null; }
-    const a = $("radioAudio");
-    setRadioStatus("📻 Ligando " + st.name + "…");
-    updateRadioNow(); renderRadioList();
-    const startPlay = () => {
-      const p = a.play();
-      if(p && p.catch) p.catch(err => {
-        if(err && err.name === "AbortError") return;
-        if(radioState.current === st && radioState.wantPlay)
+    try{
+      /* rádio, vídeo e narração nunca juntos */
+      newspaper = null; speakToken++;
+      try{ voice.stop(true); }catch(e){}
+      try{ stopVideo(true); }catch(e){}
+      if(!auto){ radioState.attempts = 0; st._triedAlt = false; }
+      radioState.failed.delete(st.uuid);
+      radioState.current = st;
+      radioState.wantPlay = true; radioState.starting = true; radioState.playing = false;
+      radioClearWatchdog();
+      if(radioState.hls){ try{ radioState.hls.destroy(); }catch(e){} radioState.hls = null; }
+      const a = $("radioAudio");
+      a.preload = "auto";
+      if(a.muted && a.volume > 0){ a.muted = false; $("btnRadioMute").textContent = "🔊"; }
+      setRadioStatus("📻 Ligando " + st.name + "…");
+      if(!auto) toast("📻 Ligando " + st.name + "…");
+      updateRadioNow(); renderRadioList();
+      const startPlay = () => {
+        let p = null;
+        try{ p = a.play(); }catch(e){ p = null; }
+        if(p && p.catch) p.catch(err => {
+          if(err && err.name === "AbortError") return;
+          if(radioState.current !== st || !radioState.wantPlay) return;
+          if(err && err.name === "NotAllowedError"){
+            /* aparelho pediu um toque: não queima tentativas, mostra o ▶ */
+            radioState.starting = false; radioState.wantPlay = false;
+            radioClearWatchdog();
+            setRadioStatus("👉 Aperte o botão grande ▶ Tocar para ligar " + st.name + ".");
+            toast("👉 Aperte ▶ Tocar para ligar a rádio");
+            updateRadioNow(); renderRadioList();
+            return;
+          }
           failRadio("o aparelho recusou o sinal");
-      });
-    };
-    if(/\.m3u8(\?|$)/i.test(st.url) && window.Hls && window.Hls.isSupported()){
-      const hls = new window.Hls({enableWorker: false});
-      radioState.hls = hls;
-      hls.loadSource(st.url);
-      hls.attachMedia(a);
-      hls.on(window.Hls.Events.MANIFEST_PARSED, startPlay);
-      hls.on(window.Hls.Events.ERROR, (ev, data) => {
-        if(data && data.fatal && radioState.current === st && radioState.wantPlay)
-          failRadio("sinal fora do ar ou bloqueado");
-      });
-    } else {
-      a.src = st.url;
-      startPlay();
-    }
-    radioState.watchdog = setTimeout(() => {
-      if(radioState.current === st && radioState.wantPlay && radioState.starting)
-        failRadio("demorou demais para responder");
-    }, 16000);
-    /* avisa a fonte pública que a rádio foi ouvida (conta nas mais ouvidas) */
-    if(st.uuid && st.uuid.indexOf("custom-") !== 0){
-      fetch(RADIO_API[0] + "/json/url/" + encodeURIComponent(st.uuid),
-        {method: "POST"}).catch(() => {});
+        });
+      };
+      const url = st._triedAlt && st.altUrl ? st.altUrl : st.url;
+      if(/\.m3u8(\?|$)/i.test(url) && window.Hls && window.Hls.isSupported()){
+        const hls = new window.Hls({enableWorker: false,
+          maxBufferLength: LITE ? 10 : 30, backBufferLength: 0});
+        radioState.hls = hls;
+        hls.loadSource(url);
+        hls.attachMedia(a);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, startPlay);
+        hls.on(window.Hls.Events.ERROR, (ev, data) => {
+          if(data && data.fatal && radioState.current === st && radioState.wantPlay)
+            failRadio("sinal fora do ar ou bloqueado");
+        });
+      } else {
+        a.src = url;
+        try{ a.load(); }catch(e){}
+        startPlay();
+      }
+      /* 9s sem sair som: tenta a rota reserva da mesma rádio; depois pula */
+      radioState.watchdog = setTimeout(() => {
+        if(radioState.current !== st || !radioState.wantPlay || !radioState.starting) return;
+        if(st.altUrl && !st._triedAlt){
+          st._triedAlt = true;
+          setRadioStatus("📻 " + st.name + " demorou — tentando a outra rota dela…");
+          playRadio(st, true);
+        } else failRadio("demorou demais para responder");
+      }, 9000);
+      /* avisa a fonte pública que a rádio foi ouvida (conta nas mais ouvidas) */
+      if(st.uuid && st.uuid.indexOf("custom-") !== 0 && st.uuid.indexOf("cur-") !== 0){
+        fetch(RADIO_API[0] + "/json/url/" + encodeURIComponent(st.uuid),
+          {method: "POST"}).catch(() => {});
+      }
+    }catch(err){
+      setRadioStatus("⚠️ Não consegui ligar " + st.name + " agora. Toque em outra rádio da lista.");
+      toast("⚠️ Não consegui ligar " + st.name + " — toque em outra rádio");
     }
   }
   function stepRadio(dir){
@@ -6727,7 +6871,7 @@ const ui = (() => {
   async function loadRadios(scope){
     const token = ++radioState.loadToken;
     radioState.country = scope.country;
-    radioState.filter = "all"; radioState.query = ""; radioState.shown = 60;
+    radioState.filter = "all"; radioState.query = ""; radioState.shown = LITE ? 30 : 60;
     radioState.searchedFor = "";
     $("radioSearchInput").value = "";
     const name = scopeName(scope.country);
@@ -6743,7 +6887,7 @@ const ui = (() => {
     $("btnRadioMore").hidden = true;
     renderRadioFilters();
     const cc = scope.country ? scope.country.iso2 : "";
-    const limit = cc ? 800 : 300;
+    const limit = LITE ? (cc ? 300 : 150) : (cc ? 800 : 300);
     try{
       const jobs = [radioFetchJson("/json/stations/search?hidebroken=true" +
         "&order=clickcount&reverse=true&limit=" + limit +
@@ -6752,7 +6896,10 @@ const ui = (() => {
         .catch(() => null));
       const results = await Promise.all(jobs);
       if(token !== radioState.loadToken) return;
-      radioState.stations = radioCleanStations(results[0]);
+      const curated = radioCuratedFor(cc);
+      const curatedUrls = new Set(curated.map(st => st.url));
+      radioState.stations = curated.concat(
+        radioCleanStations(results[0]).filter(st => !curatedUrls.has(st.url)));
       radioState.total = results[1] && results[1][0]
         ? +results[1][0].stationcount || 0 : 0;
       renderRadioFilters(); renderRadioList(); updateRadioNow();
@@ -6762,10 +6909,14 @@ const ui = (() => {
         : "Nenhuma rádio de " + name + " respondeu agora. Confira a internet e tente de novo.");
     }catch(e){
       if(token !== radioState.loadToken) return;
-      radioState.stations = []; radioState.total = 0;
-      renderRadioFilters(); renderRadioList();
-      setRadioStatus("⚠️ Não consegui carregar as rádios de " + name +
-        " agora (internet ou fonte fora do ar). Suas ⭐ favoritas continuam aqui embaixo.");
+      /* fonte fora do ar: as rádios garantidas embutidas continuam tocando */
+      radioState.stations = radioCuratedFor(cc);
+      radioState.total = radioState.stations.length;
+      renderRadioFilters(); renderRadioList(); updateRadioNow();
+      setRadioStatus(radioState.stations.length
+        ? "📻 Rádios garantidas de " + name + " prontas — toque numa para escutar. (A lista completa não carregou agora.)"
+        : "⚠️ Não consegui carregar as rádios de " + name +
+          " agora (internet ou fonte fora do ar). Suas ⭐ favoritas continuam aqui embaixo.");
     }
   }
   /* chamado a cada renderHead: só recarrega quando o lugar muda;
@@ -6815,7 +6966,7 @@ const ui = (() => {
       else toast("⭐ Toque numa rádio primeiro, depois guarde nas favoritas");
     });
     $("btnRadioMore").addEventListener("click", () => {
-      radioState.shown += 60; sfxClick(); renderRadioList();
+      radioState.shown += LITE ? 30 : 60; sfxClick(); renderRadioList();
     });
     $("radioList").addEventListener("click", e => {
       const favBtn = e.target.closest("[data-radio-fav]");
@@ -6838,7 +6989,7 @@ const ui = (() => {
     let searchTimer = null, serverTimer = null;
     $("radioSearchInput").addEventListener("input", e => {
       radioState.query = e.target.value.trim();
-      radioState.shown = 60;
+      radioState.shown = LITE ? 30 : 60;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(renderRadioList, 200);
       /* não achou na lista carregada: procura pelo nome na fonte inteira do país */
@@ -6902,8 +7053,15 @@ const ui = (() => {
       updateRadioNow();
     });
     a.addEventListener("error", () => {
-      if(radioState.current && radioState.wantPlay)
-        failRadio("fora do ar ou bloqueada");
+      const st = radioState.current;
+      if(!st || !radioState.wantPlay) return;
+      if(st.altUrl && !st._triedAlt){
+        st._triedAlt = true;
+        setRadioStatus("📻 " + st.name + " falhou numa rota — tentando a outra…");
+        playRadio(st, true);
+        return;
+      }
+      failRadio("fora do ar ou bloqueada");
     });
     try{
       if("mediaSession" in navigator){
@@ -7197,7 +7355,7 @@ const ui = (() => {
     document.addEventListener("fullscreenchange", () => {
       showPlayerControls(); updatePlayerControls();
     });
-    setInterval(updatePlayerControls, 500);
+    setInterval(updatePlayerControls, LITE ? 1000 : 500);
   }
   function bindVideoControls(){
     bindPlayerControls();
@@ -7237,7 +7395,7 @@ const ui = (() => {
     document.querySelectorAll("[data-chan-filter]").forEach(btn =>
       btn.addEventListener("click", () => {
         videoState.filter = btn.dataset.chanFilter;
-        videoState.shown = 60;
+        videoState.shown = LITE ? 30 : 60;
         document.querySelectorAll("[data-chan-filter]").forEach(b =>
           b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
         sfxClick(); renderChannels();
@@ -7248,7 +7406,7 @@ const ui = (() => {
       renderChannels();
     });
     $("btnMoreChannels").addEventListener("click", () => {
-      videoState.shown += 120;
+      videoState.shown += LITE ? 40 : 120;
       sfxClick(); renderChannels();
     });
     $("videoSearchForm").addEventListener("submit", e => {
@@ -7364,6 +7522,7 @@ const ui = (() => {
     if(voice.isSpeaking()) return;
     const best = voice.bestVoiceFor(uiLangFull());
     if(piperSt.state === "ready" || piperSt.stored) voiceNote(t("voiceReadyNote"));
+    else if(LITE) voiceNote("🎙️ Voz do Billy ativa: na TV ela carrega na hora que apertar ▶ Ler, para o programa ficar leve e não cair. Sem baixar nada e sem voz do Google.");
     else voiceNote(t("voiceDownloadNote"));
   }
   function applyVoiceSelection(value){
@@ -8029,8 +8188,11 @@ const ui = (() => {
     setTimeout(populateVoices, 2000);
     voice.checkPiperStored().then(() => populateVoices());
     /* voz do Billy se prepara sozinha ao abrir, em segundo plano:
-       quando apertar Ler, ela já está ativa — sem baixar e sem Google */
-    setTimeout(() => { voice.preparePiper().then(() => populateVoices()); }, 1800);
+       quando apertar Ler, ela já está ativa — sem baixar e sem Google.
+       Na TV/modo leve NÃO: carregar o modelo ao abrir derrubava o
+       navegador da TV; lá ela prepara no primeiro ▶ Ler. */
+    if(!LITE)
+      setTimeout(() => { voice.preparePiper().then(() => populateVoices()); }, 1800);
 
     /* teclado: setas trocam de país, Enter seleciona, Espaço pausa */
     document.addEventListener("keydown", e => {
@@ -8070,8 +8232,14 @@ const ui = (() => {
     /* primeira tela: no celular, globo livre; no PC/TV, notícias ao lado */
     setView(window.innerWidth <= 760 ? "globe" : "news");
     await loadWorld(false);
-    /* atualização automática a cada 5 minutos */
-    setInterval(() => refresh(true, true), CONFIG.refreshMinutes * 60000);
+    /* atualização automática (5 min; na TV 15 min e nunca por cima de
+       vídeo/rádio tocando ou com a tela escondida, para não pesar nem cair) */
+    setInterval(() => {
+      if(document.hidden) return;
+      if(LITE && ((videoState.current && !videoState.clipPlaying) ||
+                  (radioState.current && radioState.playing))) return;
+      refresh(true, true);
+    }, (LITE ? 15 : CONFIG.refreshMinutes) * 60000);
   }
 
   return {init, selectCountry, showWorld, refresh};
