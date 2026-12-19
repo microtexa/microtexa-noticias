@@ -1075,6 +1075,29 @@
   /* assistindo em tela cheia própria: o globo some de trás (não compõe) */
   body.ultra.playerFull #globeWrap{display:none!important}
   body.ultra .radioLogo{object-fit:cover}
+  /* TV: mexer o ponteiro NÃO pode fazer nada. Parado, a Philips aguenta
+     um tempão; era o movimento que derrubava o navegador dela (realce
+     de país no globo, tooltip seguindo o mouse, fundo mudando em cada
+     botão por onde o ponteiro passa). Sem efeito de hover, sem tooltip,
+     sem troca de cursor: navegação é foco do controle (setas/OK) e
+     clique direto. */
+  body.ultra .iconBtn:not([aria-pressed="true"]):hover{background:rgba(4,20,40,.72)}
+  body.ultra.light .iconBtn:not([aria-pressed="true"]):hover{background:rgba(255,255,255,.85)}
+  body.ultra .warBtn:not([aria-pressed="true"]):hover{background:rgba(4,20,40,.82)}
+  body.ultra.light .warBtn:not([aria-pressed="true"]):hover{background:rgba(255,255,255,.9)}
+  body.ultra #btnMinPanel:hover,body.ultra #btnFilters:hover,
+  body.ultra .paper:hover,body.ultra .card:hover,
+  body.ultra .vBtn:not([aria-pressed="true"]):hover,
+  body.ultra .chanBtn:not([aria-pressed="true"]):hover,
+  body.ultra .clipCard:hover,body.ultra .radioMain:hover,
+  body.ultra #bottomNav button:not([aria-pressed="true"]):hover{background:var(--card)}
+  body.ultra .smallBtn:hover,
+  body.ultra #suggestions li:hover:not(.active){background:transparent}
+  body.ultra #bottomNav button:active{transform:none}
+  body.ultra #tooltip{display:none!important}
+  body.ultra,body.ultra *{cursor:default!important}
+  /* foco do controle bem visível mesmo sem :focus-visible (TitanOS antigo) */
+  body.ultra :focus{outline:4px solid var(--accent2);outline-offset:3px}
 </style>
 </head>
 <body class="voiceClosed filtersMin" data-view="globe">
@@ -1470,7 +1493,7 @@
       <li>Direitos: a leitura completa acontece só no seu aparelho, para você ouvir; nada é republicado nem guardado em servidor nosso. Algumas fontes bloqueiam o texto (paywall/CORS) — aí o app avisa e lê o máximo que conseguiu.</li>
       <li>Voz do Billy: a narração já abre com a <strong>voz do Billy nordestina/recifense ativa e embutida no programa</strong> — sem baixar nada, sem sair do sistema na TV e sem cair para a voz do Google. Como ainda não existe uma voz Piper recifense pronta, o jornal usa a base masculina neural aberta <strong>Piper Faber pt-BR</strong> (arquivo da voz servido junto com o programa) com <strong>ritmo mais ligeiro, tom mais vivo e pegada nordestina/recifense do Billy</strong> nos anúncios (“Oxente! Bora ler o jornal completo, visse?”), rodando no próprio aparelho, sem chave e sem enviar texto para servidor. Ela se prepara sozinha em segundo plano ao abrir; só se ela falhar neste aparelho é que entra, avisando na tela, a reserva (voz do aparelho ou online). Toque em <strong>🎙️ Voz do Billy ativa</strong> para testar.</li>
       <li>Layout: primeira tela limpa — globo grande e livre ocupando a parte principal, posicionado mais embaixo, e barra de baixo com quatro botões grandes (Notícias, TV/Vídeos, Rádios e Ler); uma seção por vez, com rolagem própria, e voz, guerras, filtros e APIs em painéis que abrem ao tocar, fechados ao abrir — nada acavalado, nada cobrindo o globo nem cortando o texto (no tablet e na TV, letras e botões maiores, com foco bem visível para o controle remoto). A narração funciona no aplicativo, celular, tablet e TV: voz do Billy embutida desde a abertura; reserva só se ela falhar, sempre avisando na tela.</li>
-      <li><strong>Celular, tablet e TV:</strong> esta versão já está preparada para gerar o aplicativo (APK) atualizado no Android, com o globo mais embaixo e a narração funcionando dentro do app. Na <strong>TV Philips com Titan OS</strong>, que não instala APK de Android nem aceita aplicativo sem aprovação da loja, o caminho sem aprovação é abrir o jornal no <strong>navegador da TV</strong> e salvar nos favoritos/tela inicial — abre igual, com botões grandes para o controle remoto. Na TV o programa entra sozinho no <strong>modo TV ultra leve</strong>: globo parado (sem girar sem parar), sem animações/sombras, listas de 12 em 12, canais e rádios só carregam ao abrir a aba, e o player usa buffer mínimo com qualidade limitada — tudo para não cair sozinho. Abertura, notícias, canais, rádios, voz ao apertar ▶ Ler e tela cheia própria continuam.</li>
+      <li><strong>Celular, tablet e TV:</strong> esta versão já está preparada para gerar o aplicativo (APK) atualizado no Android, com o globo mais embaixo e a narração funcionando dentro do app. Na <strong>TV Philips com Titan OS</strong>, que não instala APK de Android nem aceita aplicativo sem aprovação da loja, o caminho sem aprovação é abrir o jornal no <strong>navegador da TV</strong> e salvar nos favoritos/tela inicial — abre igual, com botões grandes para o controle remoto. Na TV o programa entra sozinho no <strong>modo TV ultra leve</strong>: globo parado (sem girar sem parar), sem animações/sombras, listas de 12 em 12, canais e rádios só carregam ao abrir a aba, e o player usa buffer mínimo com qualidade limitada — tudo para não cair sozinho. Abertura, notícias, canais, rádios, voz ao apertar ▶ Ler e tela cheia própria continuam. Na TV, <strong>mexer o ponteiro não faz nada</strong> (era o movimento do ponteiro que derrubava o navegador da Philips): navegue pelas <strong>setas e OK do controle</strong> ou <strong>clique direto</strong> no país ou no botão.</li>
       <li>Canais com <strong>forbidden (403)</strong>: o app tenta outra rota do mesmo canal (sinal reserva ou o <strong>player oficial da emissora</strong>, como o da TV Cubana) e, se não abrir, pula sozinho para o próximo canal que funciona, marcando com ⚠️ os que falharam. Toque num canal ⚠️ para tentar de novo. Canal marcado <strong>só no app</strong> tem sinal http, que a página segura da TV bloqueia — no aplicativo ele pode abrir.</li>
     </ul>
     <h3>Sugestões de melhoria</h3>
@@ -4140,6 +4163,28 @@ const globe = (() => {
 
   /* interação: arrastar, zoom (roda/pinça), hover e clique */
   function bindPointer(wrap){
+    /* TV (TitanOS): mexer o ponteiro não faz NADA. Parado, a Philips
+       aguenta um tempão; era o movimento que derrubava — cada passo do
+       ponteiro sobre o globo disparava raycast + redesenho do destaque
+       do país (canvas + textura nova na GPU) + tooltip reposicionando,
+       ou seja, layout e pintura a cada movimento. Aqui só o clique
+       conta (apertar e soltar quase no mesmo lugar escolhe o país);
+       o resto é foco e teclas do controle. Sem pointermove, sem
+       arrastar o globo, sem roda do mouse. */
+    if(TVULTRA){
+      let downX = 0, downY = 0, down = false;
+      wrap.addEventListener("pointerdown", e => {
+        down = true; downX = e.clientX; downY = e.clientY;
+        flyAnim = null; state.lastInteract = Date.now();
+      });
+      wrap.addEventListener("pointerup", e => {
+        if(!down) return; down = false;
+        state.lastInteract = Date.now();
+        if(Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) < 24) onTap(e);
+      });
+      wrap.addEventListener("pointercancel", () => { down = false; });
+      return;
+    }
     let lastX = 0, lastY = 0, moved = 0, pinchDist = 0;
     const pointers = new Map();
     wrap.addEventListener("pointerdown", e => {
@@ -4218,6 +4263,7 @@ const globe = (() => {
   }
   let hoverThrottle = 0;
   function onHover(e){
+    if(TVULTRA) return; /* TV: ponteiro mexendo não realça país nenhum */
     const now = performance.now();
     if(now - hoverThrottle < 60) return;
     hoverThrottle = now;
@@ -4291,7 +4337,7 @@ const globe = (() => {
     /* TV ultra: NADA de laço contínuo — o globo fica parado e só desenha
        de novo quando algo muda (voo até o país, arrastar, destaque).
        Era o giro sem parar + vídeo ao vivo que derrubava a Philips. */
-    if(TVULTRA){ if(flyAnim || dragging) poke(); }
+    if(TVULTRA){ if(flyAnim) poke(); }
     else requestAnimationFrame(tick);
     if(document.hidden) return;
     if(LITE && !TVULTRA && now - lastRender < 42) return;
@@ -7551,11 +7597,16 @@ const ui = (() => {
       else showPlayerControls();
     });
     $("pcTap").addEventListener("dblclick", togglePlayerFullscreen);
-    w.addEventListener("mousemove", showPlayerControls);
+    /* TV: ponteiro mexendo sobre o player não acorda nem esconde os
+       controles (era repaint a cada movimento); eles aparecem no
+       clique/toque, nas teclas do controle e ao pausar/tocar. */
+    if(!TVULTRA){
+      w.addEventListener("mousemove", showPlayerControls);
+      w.addEventListener("mouseleave", () => {
+        if(isPlayingNow() && !pcScrubbing) hidePlayerControls();
+      });
+    }
     w.addEventListener("touchstart", showPlayerControls, {passive: true});
-    w.addEventListener("mouseleave", () => {
-      if(isPlayingNow() && !pcScrubbing) hidePlayerControls();
-    });
     w.addEventListener("keydown", e => {
       if(e.target !== w && e.target !== $("pcTap")) return;
       const k = e.key.toLowerCase();
