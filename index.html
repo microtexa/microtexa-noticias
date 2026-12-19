@@ -710,14 +710,27 @@
     font-size:20px;display:flex;align-items:center;justify-content:center}
   .pcSmallBtn:disabled{opacity:.4}
   .pcSmallBtn:active{transform:scale(.93)}
-  #playerWrap:fullscreen{aspect-ratio:auto;width:100%;height:100%;border-radius:0;border:none}
-  #playerWrap:fullscreen video{object-fit:contain}
-  #playerWrap:fullscreen .pcBottom{padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #playerWrap:fullscreen .pcBtn{width:78px;height:78px}
-  #playerWrap:fullscreen #pcPlay{width:96px;height:96px}
-  #playerWrap:fullscreen .pcBtn .ic{font-size:29px}
-  #playerWrap:fullscreen #pcPlay .ic{font-size:39px}
-  #playerWrap:fullscreen #pcNow{font-size:19px}
+  #playerWrap:fullscreen,#playerWrap.fakeFull{aspect-ratio:auto;width:100%;height:100%;border-radius:0;border:none}
+  #playerWrap:fullscreen video,#playerWrap.fakeFull video{object-fit:contain}
+  #playerWrap:fullscreen .pcBottom,#playerWrap.fakeFull .pcBottom{padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #playerWrap:fullscreen .pcBtn,#playerWrap.fakeFull .pcBtn{width:78px;height:78px}
+  #playerWrap:fullscreen #pcPlay,#playerWrap.fakeFull #pcPlay{width:96px;height:96px}
+  #playerWrap:fullscreen .pcBtn .ic,#playerWrap.fakeFull .pcBtn .ic{font-size:29px}
+  #playerWrap:fullscreen #pcPlay .ic,#playerWrap.fakeFull #pcPlay .ic{font-size:39px}
+  #playerWrap:fullscreen #pcNow,#playerWrap.fakeFull #pcNow{font-size:19px}
+  /* tela cheia própria do programa: se o navegador, a TV ou o APK negar a
+     tela cheia de verdade, o player ocupa 100% da tela assim mesmo — fundo
+     preto, controles grandes e botão Sair sempre visível (nunca só aviso) */
+  #playerWrap.fakeFull{position:fixed;inset:0;height:100dvh;background:#000;z-index:69}
+  body.playerFull{overflow:hidden}
+  #pcExit{position:absolute;z-index:7;top:calc(10px + env(safe-area-inset-top,0px));right:12px;
+    display:none;align-items:center;gap:6px;min-height:52px;padding:10px 20px;
+    border-radius:999px;border:2px solid rgba(255,255,255,.85);
+    background:rgba(196,0,0,.92);color:#fff;font-size:17px;font-weight:900;
+    box-shadow:0 6px 22px rgba(0,0,0,.55)}
+  #pcExit:active{transform:scale(.95)}
+  #playerWrap.fakeFull #pcExit,#playerWrap:fullscreen #pcExit{display:inline-flex}
+  #playerWrap.fakeFull .pcTop,#playerWrap:fullscreen .pcTop{padding-right:134px}
   @media (max-width:760px){
     .pcTop{padding:8px 10px 22px}
     #pcNow{font-size:13.5px;-webkit-line-clamp:1}
@@ -731,8 +744,10 @@
     .pcBottom{gap:6px;padding:20px 8px 8px}
     #pcTime{min-width:84px;font-size:12px;padding:6px 5px}
     .pcSmallBtn{width:42px;height:42px;font-size:17px}
-    #playerWrap:fullscreen .pcBtn{width:58px;height:58px}
-    #playerWrap:fullscreen #pcPlay{width:72px;height:72px}
+    #playerWrap:fullscreen .pcBtn,#playerWrap.fakeFull .pcBtn{width:58px;height:58px}
+    #playerWrap:fullscreen #pcPlay,#playerWrap.fakeFull #pcPlay{width:72px;height:72px}
+    #pcExit{min-height:48px;padding:8px 16px;font-size:15.5px}
+    #playerWrap.fakeFull .pcTop,#playerWrap:fullscreen .pcTop{padding-right:118px}
   }
   #directLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #directLinks .smallBtn{justify-content:center;text-align:center;min-height:46px;font-size:14.5px}
@@ -1210,6 +1225,7 @@
             <button class="pcSmallBtn" id="pcFull" aria-label="Tela cheia, mantendo os botões de anterior e próximo">⛶</button>
           </div>
         </div>
+        <button id="pcExit" aria-label="Sair da tela cheia">✕ Sair</button>
         <div id="playerPlaceholder">
           <button id="btnPlayLive">▶ Assistir jornal ao vivo</button>
           <p class="phSub" id="playerPlaceholderSub">Toque para ligar a TV do lugar escolhido. Se um canal der forbidden ou estiver fora do ar, tento outra rota dele e depois o próximo sozinho.</p>
@@ -5704,6 +5720,7 @@ const ui = (() => {
     clipBase: 0, clipStamp: 0, clipPlaying: false
   };
   let pcHideTimer = null, pcShownAt = 0, pcScrubbing = false;
+  let fakeFull = false, fakeFullPushed = false; /* tela cheia própria do programa */
   const channelCache = new Map(); /* url da lista -> canais já lidos */
   /* catálogo de links diretos oficiais (emissora/jornal) por lugar:
      jornal, ao vivo, programas ao vivo e acontecimentos, num lugar só.
@@ -5895,7 +5912,7 @@ const ui = (() => {
   function setVideoStatus(msg){ $("videoStatus").textContent = msg; }
   /* trocar de vídeo nunca sai da tela: em tela cheia não rola a página */
   function scrollToPlayer(){
-    if(document.fullscreenElement) return;
+    if(document.fullscreenElement || fakeFull) return;
     $("videoSection").scrollIntoView({behavior: reducedMotion ? "auto" : "smooth", block: "start"});
   }
 
@@ -6108,7 +6125,7 @@ const ui = (() => {
     try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){}
     const clip = $("clipPlayer");
     clip.removeAttribute("src");
-    $("playerWrap").className = "";
+    $("playerWrap").className = fakeFull ? "fakeFull" : "";
     videoState.current = null;
     videoState.currentEmbed = null;
     videoState.currentClip = null; videoState.clipIndex = -1;
@@ -6177,7 +6194,7 @@ const ui = (() => {
       /* player oficial da emissora dentro do programa (ex.: teveo.cu) */
       videoState.currentEmbed = ch;
       try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){}
-      $("playerWrap").className = "modeClip modeEmbed";
+      $("playerWrap").className = "modeClip modeEmbed" + (fakeFull ? " fakeFull" : "");
       $("clipPlayer").src = route.url;
       setVideoStatus("🔴 AO VIVO: " + ch.name + " — player oficial de " +
         scopeName(videoState.country) + ". Use ⏮ Anterior / ⏭ Próximo para trocar de canal.");
@@ -6187,7 +6204,7 @@ const ui = (() => {
     }
     videoState.currentEmbed = null;
     $("clipPlayer").removeAttribute("src");
-    $("playerWrap").className = "modeLive";
+    $("playerWrap").className = "modeLive" + (fakeFull ? " fakeFull" : "");
     showPlayerControls(); updatePlayerControls();
     renderChannels();
     const start = () => {
@@ -6259,7 +6276,7 @@ const ui = (() => {
       : videoState.clips.findIndex(c => c.id === clip.id);
     videoState.clipBase = 0; videoState.clipStamp = Date.now();
     videoState.clipPlaying = true;
-    $("playerWrap").className = "modeClip";
+    $("playerWrap").className = "modeClip" + (fakeFull ? " fakeFull" : "");
     $("clipPlayer").src = clipEmbedSrc(0, true);
     setVideoStatus("🎬 " + (videoState.clipIndex >= 0
       ? "Vídeo " + (videoState.clipIndex + 1) + " de " + videoState.clips.length + " — "
@@ -7153,6 +7170,11 @@ const ui = (() => {
     $("pcPlay").setAttribute("aria-label", playing ? "Pausar" : "Continuar");
     $("pcMute").disabled = mode === "clip" || mode === "embed";
     $("pcMute").textContent = $("livePlayer").muted ? "🔇" : "🔊";
+    const fullNow = fakeFull || document.fullscreenElement ||
+      document.webkitFullscreenElement;
+    $("pcFull").textContent = fullNow ? "✕" : "⛶";
+    $("pcFull").setAttribute("aria-label", fullNow ? "Sair da tela cheia"
+      : "Tela cheia, mantendo os botões de anterior e próximo");
     let cur = 0, total = 0, timeText = "";
     if(mode === "embed"){
       const ch = videoState.currentEmbed;
@@ -7281,20 +7303,69 @@ const ui = (() => {
     if(idx < 0) idx = dir > 0 ? -1 : 0;
     playChannel(list[(idx + dir + list.length) % list.length], 0);
   }
-  function togglePlayerFullscreen(){
+  /* tela cheia que sempre abre: tenta a do navegador; se ele negar, falhar
+     ou nem tiver (celular, TV Philips, APK), abre a tela cheia própria do
+     programa — player em 100% da tela, fundo preto, controles grandes
+     anterior/−10s/play-pause/+10s/próximo e botão ✕ Sair sempre visível */
+  function lockLandscape(){
+    try{
+      const o = screen.orientation;
+      if(o && o.lock){ const p = o.lock("landscape"); if(p && p.catch) p.catch(() => {}); }
+    }catch(e){}
+  }
+  function unlockOrientation(){
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  }
+  function setFakeFull(on){
+    fakeFull = !!on;
     const w = $("playerWrap");
-    if(document.fullscreenElement){
-      if(document.exitFullscreen) document.exitFullscreen();
+    w.classList.toggle("fakeFull", fakeFull);
+    document.body.classList.toggle("playerFull", fakeFull);
+    if(fakeFull){
+      /* botão voltar do celular/APK sai da tela cheia, não fecha o programa */
+      if(!fakeFullPushed){
+        try{ history.pushState({playerFull: 1}, ""); fakeFullPushed = true; }catch(e){}
+      }
+      lockLandscape();
+      try{ w.focus({preventScroll: true}); }catch(e){}
+    } else {
+      unlockOrientation();
+      if(fakeFullPushed){
+        fakeFullPushed = false;
+        try{ history.back(); }catch(e){}
+      }
+    }
+    showPlayerControls(); updatePlayerControls();
+  }
+  function exitPlayerFull(){
+    if(document.fullscreenElement || document.webkitFullscreenElement){
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if(exit){
+        try{ const p = exit.call(document); if(p && p.catch) p.catch(() => {}); }catch(e){}
+      }
       return;
     }
+    if(fakeFull) setFakeFull(false);
+  }
+  function togglePlayerFullscreen(){
+    const w = $("playerWrap");
+    if(fakeFull || document.fullscreenElement || document.webkitFullscreenElement){
+      exitPlayerFull(); return;
+    }
     const req = w.requestFullscreen || w.webkitRequestFullscreen;
-    if(req){
+    if(!req){ setFakeFull(true); return; }
+    let done = false;
+    const fallback = () => {
+      if(done) return; done = true;
+      if(!document.fullscreenElement && !document.webkitFullscreenElement)
+        setFakeFull(true); /* negou/falhou: tela cheia própria, sem aviso morto */
+    };
+    try{
       const p = req.call(w);
-      if(p && p.catch) p.catch(() =>
-        toast("Este navegador não abriu a tela cheia aqui."));
-    } else if(playerMode() === "live" && $("livePlayer").webkitEnterFullscreen){
-      $("livePlayer").webkitEnterFullscreen();
-    } else toast("Tela cheia não disponível neste navegador.");
+      if(p && p.then) p.then(() => { done = true; lockLandscape(); showPlayerControls(); }, fallback);
+      /* webkit antigo sem promise ou TV que ignora o pedido em silêncio */
+      setTimeout(fallback, 700);
+    }catch(e){ fallback(); }
     showPlayerControls();
   }
   function bindPlayerControls(){
@@ -7305,6 +7376,14 @@ const ui = (() => {
     $("pcFwd").addEventListener("click", () => seekBy(10));
     $("pcPlay").addEventListener("click", togglePlayPause);
     $("pcFull").addEventListener("click", togglePlayerFullscreen);
+    $("pcExit").addEventListener("click", exitPlayerFull);
+    window.addEventListener("popstate", () => {
+      if(fakeFull){ fakeFullPushed = false; setFakeFull(false); }
+    });
+    document.addEventListener("keydown", e => {
+      if(fakeFull && (e.key === "Escape" || e.keyCode === 10009 || e.keyCode === 461))
+        exitPlayerFull(); /* Esc ou voltar do controle da TV */
+    });
     $("pcMute").addEventListener("click", () => {
       v.muted = !v.muted; showPlayerControls(); updatePlayerControls();
     });
@@ -7352,9 +7431,19 @@ const ui = (() => {
         if(ev === "play" || ev === "pause") showPlayerControls();
         updatePlayerControls();
       }));
-    document.addEventListener("fullscreenchange", () => {
+    const onFullChange = () => {
+      if(document.fullscreenElement || document.webkitFullscreenElement) lockLandscape();
+      else if(!fakeFull) unlockOrientation();
       showPlayerControls(); updatePlayerControls();
-    });
+    };
+    document.addEventListener("fullscreenchange", onFullChange);
+    document.addEventListener("webkitfullscreenchange", onFullChange);
+    const onFullError = () => {
+      if(!fakeFull && !document.fullscreenElement &&
+         !document.webkitFullscreenElement) setFakeFull(true);
+    };
+    document.addEventListener("fullscreenerror", onFullError);
+    document.addEventListener("webkitfullscreenerror", onFullError);
     setInterval(updatePlayerControls, LITE ? 1000 : 500);
   }
   function bindVideoControls(){
